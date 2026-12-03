@@ -8,7 +8,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     const app = initializeApp({
       apiKey: "AIzaSyC4HUWd4c5_fdgA-k34i1uthozfqYcRn9A", authDomain: "ankatsu-d4816.firebaseapp.com",
       projectId: "ankatsu-d4816", storageBucket: "ankatsu-d4816.firebasestorage.app",
@@ -20,6 +20,7 @@
     window._signOut = () => signOut(auth);
     window._onAuth = (cb) => onAuthStateChanged(auth, cb);
     window._isAdmin = async (uid) => { try { return (await getDoc(doc(db, 'admins', uid))).exists(); } catch (e) { return false; } };
+    window._getArticles = async () => (await getDocs(collection(db, 'articles'))).docs.map(d => Object.assign({ id: d.id }, d.data()));
     document.dispatchEvent(new Event('fb-ready'));
   </script>
 
@@ -219,8 +220,29 @@
     <div class="frow" style="margin-bottom:.6rem"><label class="flabel">Bcc</label><input id="mc-bcc" class="finput" type="text" /></div>
     <div class="frow" style="margin-bottom:.6rem"><label class="flabel">件名</label><input id="mc-subject" class="finput" type="text" /></div>
     <div class="frow" style="margin-bottom:.6rem"><label class="flabel">本文</label>
-      <textarea id="mc-body" class="finput" style="min-height:220px;resize:vertical"></textarea>
-      <span class="fhint">署名は自動で付きます（Ctrl+Enter で送信）</span></div>
+      <div style="display:flex;gap:.4rem;margin-bottom:.4rem">
+        <button type="button" id="mc-tab-text" class="btn btn-sm btn-g" onclick="mailSetMode('text')">✏️ テキスト</button>
+        <button type="button" id="mc-tab-blocks" class="btn btn-sm btn-o" onclick="mailSetMode('blocks')">🧩 ブロック（記事・画像）</button>
+      </div>
+      <div id="mc-text-wrap">
+        <textarea id="mc-body" class="finput" style="min-height:220px;resize:vertical;width:100%"></textarea>
+        <span class="fhint">署名は自動で付きます（Ctrl+Enter で送信）</span>
+      </div>
+      <div id="mc-blocks-wrap" style="display:none">
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.6rem">
+          <button type="button" class="btn btn-g btn-sm" onclick="artPickerOpen(-1)">📰 記事を挿入</button>
+          <button type="button" class="btn btn-o btn-sm" onclick="mailWeekly()">⚡ 今週のまとめを自動作成</button>
+          <button type="button" class="btn btn-o btn-sm" onclick="mailAddBlock('heading')">＋見出し</button>
+          <button type="button" class="btn btn-o btn-sm" onclick="mailAddBlock('text')">＋テキスト</button>
+          <button type="button" class="btn btn-o btn-sm" onclick="mailAddBlock('image')">＋画像</button>
+          <button type="button" class="btn btn-o btn-sm" onclick="mailAddBlock('button')">＋ボタン</button>
+          <button type="button" class="btn btn-o btn-sm" onclick="mailAddBlock('hr')">＋区切り線</button>
+        </div>
+        <div id="mc-blocks"></div>
+        <button type="button" class="btn btn-o btn-sm" onclick="mailPreview()">👁 プレビュー</button>
+        <iframe id="mc-preview" style="display:none;width:100%;height:380px;border:1px solid var(--border);border-radius:var(--r);margin-top:.6rem;background:#fff"></iframe>
+      </div>
+    </div>
     <div class="frow" style="margin-bottom:.4rem"><label class="flabel">添付ファイル（合計10MBまで）</label>
       <input id="mc-files" type="file" multiple onchange="mailAddFiles(this.files);this.value=''" />
       <div id="mc-chips" style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.4rem"></div></div>
@@ -246,11 +268,31 @@
   </div>
 </div>
 
+<div class="mback" id="art-picker">
+  <div class="mbox" style="max-width:720px;max-height:92vh;display:flex;flex-direction:column">
+    <h3>📰 記事を選ぶ</h3>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
+      <input id="ap-q" class="finput" style="flex:1;min-width:160px" placeholder="タイトルで検索" oninput="artPickerRender()" />
+      <select id="ap-f" class="fselect" style="width:auto" onchange="artPickerRender()"><option value="all">すべて</option><option value="week">直近7日</option><option value="event">イベント</option></select>
+    </div>
+    <div id="ap-list" style="flex:1;overflow-y:auto;border:1px solid var(--border);border-radius:var(--r);min-height:200px;max-height:46vh"></div>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.7rem;align-items:center">
+      <label class="flabel">見せ方</label>
+      <select id="ap-layout" class="fselect" style="width:auto"><option value="card">カード（画像＋見出し＋要約）</option><option value="row">横並び（小さい画像＋見出し）</option><option value="title">見出しだけ</option></select>
+      <label class="flabel">要約</label>
+      <select id="ap-sum" class="fselect" style="width:auto"><option value="0">なし</option><option value="80" selected>短め</option><option value="200">長め</option><option value="full">全文</option></select>
+    </div>
+    <div class="macts"><span id="ap-count" class="fhint" style="margin-right:auto"></span>
+      <button class="btn btn-o" onclick="artPickerClose()">キャンセル</button>
+      <button class="btn btn-g" onclick="artPickerApply()">挿入</button></div>
+  </div>
+</div>
+
 <div id="toasts" style="position:fixed;bottom:1.25rem;right:1.25rem;display:flex;flex-direction:column;gap:.45rem;z-index:9999"></div>
 
 <script>
 // ← admin.html の SUBMIT_GAS_URL と同じURL
-var SUBMIT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxJKbVlBVkhzdXEwuYEVRVGGXBcl5Ss7vw9zpXj1nTmswhdCV5VtOzbrDnHobdAgcoPlw/exec';
+var SUBMIT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyK9Q9uV7HZieT8CdjBc08Y6x7kx_d_e1DGPSrLk3ISAiZB0Mqm7g1OVGC1fZgEEi6kXQ/exec';
 
 function toast(msg, type) {
   var el = document.createElement('div');
@@ -468,7 +510,7 @@ function mailOpenCompose(o) {
   }).join('');
   document.getElementById('mc-title').textContent = o.title || '✏️ メール作成';
   ['to','cc','bcc','subject','body'].forEach(function (k) { document.getElementById('mc-' + k).value = o[k] || ''; });
-  MAIL.replyThreadId = o.threadId || ''; MAIL.files = []; mailRenderChips();
+  MAIL.replyThreadId = o.threadId || ''; MAIL.files = []; mailRenderChips(); MAIL.blocks = []; mailSetMode('text');
   document.getElementById('mail-compose-modal').classList.add('on');
   setTimeout(function () { document.getElementById(o.to ? 'mc-body' : 'mc-to').focus(); }, 80);
 }
@@ -516,13 +558,15 @@ function mailReadFile(f) {
 async function mailSendNow() {
   var g = function (k) { return document.getElementById('mc-' + k).value; };
   if (!g('to').trim()) { toast('宛先を入力してください', 'warn'); return; }
-  if (!g('subject').trim() && !g('body').trim()) { toast('件名か本文を入力してください', 'warn'); return; }
+  if (!g('subject').trim() && !g('body').trim() && !(MAIL.mode === 'blocks' && MAIL.blocks.length)) { toast('件名か本文を入力してください', 'warn'); return; }
   if (MAIL.files.reduce(function (s, f) { return s + f.size; }, 0) > 10 * 1024 * 1024) { toast('添付は合計10MBまでにしてください', 'warn'); return; }
   var btn = document.getElementById('mc-send-btn');
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span> 送信中…';
   try {
     var atts = await Promise.all(MAIL.files.map(mailReadFile));
-    await mailCall({ type:'mail_send', from:g('from'), to:g('to'), cc:g('cc'), bcc:g('bcc'), subject:g('subject'), body:g('body'),
+    var blk = MAIL.mode === 'blocks';
+    await mailCall({ type:'mail_send', from:g('from'), to:g('to'), cc:g('cc'), bcc:g('bcc'), subject:g('subject'),
+      body: blk ? mailBuildText() : g('body'), html: blk ? mailBuildHtml() : '',
       attachments:atts, replyToThreadId:MAIL.replyThreadId });
     toast('送信しました 📤'); mailCloseCompose();
     if (MAIL.folder === 'sent' || MAIL.replyThreadId) mailReload(true);
@@ -599,6 +643,166 @@ async function aclSave() {
     await mailInit();
   } catch (e) { toast('保存失敗: ' + e.message, 'error'); }
   finally { btn.disabled = false; btn.textContent = '💾 保存'; }
+}
+
+// ============================================================
+// ブロックメール（アンカツ専用：記事カード・画像・ボタンをHTMLメールにする）
+// ============================================================
+MAIL.mode = 'text'; MAIL.blocks = [];
+var ART = { list: [], loaded: false, ids: [], target: -1 };
+var BLOCK_LABEL = { heading:'見出し', text:'テキスト', image:'画像', button:'ボタン', articles:'記事', hr:'区切り線' };
+function siteBase() { return new URL('index.html', location.href).href.split('#')[0]; }
+function artUrl(a) { return siteBase() + '#article/' + encodeURIComponent(a.slug || a.id); }
+function artDate(a) { try { return a.createdAt.toDate(); } catch (e) { return new Date(a.createdAt || 0); } }
+function artCat(a) { return (Array.isArray(a.categories) && a.categories[0]) || a.category || ''; }
+function artPlain(a) { return (a.body || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+async function artLoad() {
+  if (ART.loaded) return;
+  var now = new Date();
+  ART.list = (await window._getArticles()).filter(function (a) {
+    return !a.unlisted && a.deliveryMode !== 'stock' && a.deliveryMode !== 'reserve' && artDate(a) <= now;
+  }).sort(function (a, b) { return artDate(b) - artDate(a); });
+  ART.loaded = true;
+}
+
+function mailSetMode(m) {
+  MAIL.mode = m;
+  document.getElementById('mc-text-wrap').style.display = m === 'text' ? '' : 'none';
+  document.getElementById('mc-blocks-wrap').style.display = m === 'blocks' ? '' : 'none';
+  document.getElementById('mc-tab-text').className = 'btn btn-sm ' + (m === 'text' ? 'btn-g' : 'btn-o');
+  document.getElementById('mc-tab-blocks').className = 'btn btn-sm ' + (m === 'blocks' ? 'btn-g' : 'btn-o');
+  if (m === 'blocks') mailRenderBlocks();
+}
+function mailAddBlock(t) { MAIL.blocks.push({ type: t }); mailRenderBlocks(); }
+function mailMoveBlock(i, d) { var n = i + d; if (n < 0 || n >= MAIL.blocks.length) return; var t = MAIL.blocks[i]; MAIL.blocks[i] = MAIL.blocks[n]; MAIL.blocks[n] = t; mailRenderBlocks(); }
+function mailDelBlock(i) { MAIL.blocks.splice(i, 1); mailRenderBlocks(); }
+
+function mailRenderBlocks() {
+  var inp = function (i, f, ph, v) { return '<input class="finput" style="margin-bottom:.35rem" placeholder="' + ph + '" value="' + escAttr(v || '') + '" oninput="MAIL.blocks[' + i + '].' + f + '=this.value" />'; };
+  document.getElementById('mc-blocks').innerHTML = MAIL.blocks.map(function (b, i) {
+    var body = '';
+    if (b.type === 'heading') body = inp(i, 'text', '見出し', b.text);
+    else if (b.type === 'text') body = '<textarea class="finput" style="min-height:80px;resize:vertical" oninput="MAIL.blocks[' + i + '].body=this.value">' + escapeHtml(b.body || '') + '</textarea>';
+    else if (b.type === 'image') body = inp(i, 'url', '画像のURL（https://…）', b.url) + inp(i, 'link', 'リンク先URL（任意）', b.link);
+    else if (b.type === 'button') body = inp(i, 'label', 'ボタンの文言', b.label) + inp(i, 'url', 'リンク先URL（https://…）', b.url);
+    else if (b.type === 'articles') {
+      var byId = {}; ART.list.forEach(function (a) { byId[a.id] = a; });
+      body = '<div style="font-size:.8rem;margin-bottom:.4rem">' + (b.ids || []).map(function (id) { return '・' + escapeHtml(byId[id] ? byId[id].title : '(記事)'); }).join('<br>') + '</div>'
+        + '<div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center"><button class="btn btn-o btn-sm" onclick="artPickerOpen(' + i + ')">記事を選び直す</button>'
+        + '<select class="fselect" style="width:auto" onchange="MAIL.blocks[' + i + '].layout=this.value">'
+        + [['card', 'カード'], ['row', '横並び'], ['title', '見出しだけ']].map(function (o) { return '<option value="' + o[0] + '"' + ((b.layout || 'card') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
+        + '<select class="fselect" style="width:auto" onchange="MAIL.blocks[' + i + '].summary=this.value">'
+        + [['0', '要約なし'], ['80', '要約 短め'], ['200', '要約 長め'], ['full', '全文']].map(function (o) { return '<option value="' + o[0] + '"' + (String(b.summary == null ? '80' : b.summary) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+    } else body = '<div class="fhint">区切り線</div>';
+    return '<div style="border:1px solid var(--border);border-radius:var(--r);padding:.6rem .8rem;margin-bottom:.5rem">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem"><b style="font-size:.78rem">' + BLOCK_LABEL[b.type] + '</b><span>'
+      + '<button class="btn btn-o btn-sm" onclick="mailMoveBlock(' + i + ',-1)">↑</button> <button class="btn btn-o btn-sm" onclick="mailMoveBlock(' + i + ',1)">↓</button> '
+      + '<button class="btn btn-r btn-sm" onclick="mailDelBlock(' + i + ')">✕</button></span></div>' + body + '</div>';
+  }).join('') || '<div class="fhint" style="margin-bottom:.6rem">上のボタンから、記事やブロックを追加してください</div>';
+}
+
+// ---------- 記事ピッカー ----------
+async function artPickerOpen(idx) {
+  try { await artLoad(); } catch (e) { toast('記事を読み込めません: ' + e.message, 'error'); return; }
+  ART.target = idx;
+  var b = idx >= 0 ? MAIL.blocks[idx] : null;
+  ART.ids = b ? (b.ids || []).slice() : [];
+  document.getElementById('ap-layout').value = (b && b.layout) || 'card';
+  document.getElementById('ap-sum').value = String(b && b.summary != null ? b.summary : '80');
+  document.getElementById('ap-q').value = '';
+  document.getElementById('art-picker').classList.add('on');
+  artPickerRender();
+}
+function artPickerClose() { document.getElementById('art-picker').classList.remove('on'); }
+function artPickerRender() {
+  var q = document.getElementById('ap-q').value.trim().toLowerCase(), f = document.getElementById('ap-f').value, w = Date.now() - 7 * 864e5;
+  var list = ART.list.filter(function (a) {
+    if (q && (a.title || '').toLowerCase().indexOf(q) < 0) return false;
+    if (f === 'week' && artDate(a) < w) return false;
+    if (f === 'event' && [].concat(a.categories || [a.category]).indexOf('イベント') < 0) return false;
+    return true;
+  }).slice(0, 80);
+  document.getElementById('ap-list').innerHTML = list.map(function (a) {
+    var on = ART.ids.indexOf(a.id) >= 0;
+    return '<div class="citem' + (on ? ' sel' : '') + '" style="padding:.6rem .9rem;align-items:center" onclick="artPickerToggle(\'' + a.id + '\')">'
+      + '<input type="checkbox" ' + (on ? 'checked' : '') + ' style="pointer-events:none" />'
+      + (a.thumbnail ? '<img src="' + escAttr(a.thumbnail) + '" style="width:56px;height:38px;object-fit:cover;border-radius:4px;flex-shrink:0" />' : '<div class="ml-av" style="border-radius:4px;width:56px;height:38px">📰</div>')
+      + '<div class="cinfo" style="min-width:0"><div class="cname" style="font-size:.82rem">' + escapeHtml(a.title || '') + '</div><div class="cmeta" style="margin:0">' + escapeHtml(artCat(a)) + ' ・ ' + artDate(a).toLocaleDateString('ja-JP') + '</div></div></div>';
+  }).join('') || '<div class="etbl">該当する記事がありません</div>';
+  document.getElementById('ap-count').textContent = ART.ids.length + '件 選択中';
+}
+function artPickerToggle(id) { var i = ART.ids.indexOf(id); if (i >= 0) ART.ids.splice(i, 1); else ART.ids.push(id); artPickerRender(); }
+function artPickerApply() {
+  if (!ART.ids.length) { toast('記事を1つ以上選んでください', 'warn'); return; }
+  var b = { type: 'articles', ids: ART.ids.slice(), layout: document.getElementById('ap-layout').value, summary: document.getElementById('ap-sum').value };
+  if (ART.target >= 0) MAIL.blocks[ART.target] = b; else MAIL.blocks.push(b);
+  artPickerClose(); mailRenderBlocks();
+}
+
+async function mailWeekly() {
+  try { await artLoad(); } catch (e) { toast('記事を読み込めません', 'error'); return; }
+  var w = Date.now() - 7 * 864e5, ids = ART.list.filter(function (a) { return artDate(a) >= w; }).slice(0, 8).map(function (a) { return a.id; });
+  if (!ids.length) { toast('直近7日の記事がありません', 'warn'); return; }
+  MAIL.blocks = [{ type: 'heading', text: '今週のアンカツ＋' }, { type: 'text', body: 'こんにちは。今週公開した記事をお届けします。' },
+    { type: 'articles', ids: ids, layout: 'row', summary: '80' }, { type: 'button', label: 'サイトでもっと読む', url: siteBase() }];
+  var sj = document.getElementById('mc-subject'), d = new Date();
+  if (!sj.value.trim()) sj.value = '今週のアンカツ＋（' + (d.getMonth() + 1) + '/' + d.getDate() + '）';
+  mailRenderBlocks();
+}
+
+// ---------- HTML／テキストの組み立て（メール用：テーブル＋インラインスタイル） ----------
+var G = '#2d6a4f';
+function eBtn(label, url) { return '<a href="' + escAttr(url) + '" style="display:inline-block;background:' + G + ';color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:9px 20px;border-radius:6px">' + escapeHtml(label || '詳しくはこちら') + '</a>'; }
+function artSummaryHtml(a, n) {
+  if (!n || n === '0') return '';
+  if (n === 'full') return '<div style="font-size:14px;line-height:1.8;margin-top:8px">' + (a.body || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<iframe[\s\S]*?<\/iframe>/gi, '').replace(/<img /gi, '<img style="max-width:100%;height:auto" ') + '</div>';
+  var t = artPlain(a); n = parseInt(n, 10);
+  return '<div style="font-size:13px;color:#6b6b5e;line-height:1.7;margin-top:6px">' + escapeHtml(t.length > n ? t.slice(0, n) + '…' : t) + '</div>';
+}
+function artBlockHtml(b) {
+  var byId = {}; ART.list.forEach(function (a) { byId[a.id] = a; });
+  return (b.ids || []).map(function (id) {
+    var a = byId[id]; if (!a) return '';
+    var u = artUrl(a), meta = escapeHtml(artCat(a)) + ' ・ ' + artDate(a).toLocaleDateString('ja-JP'), t = '<a href="' + escAttr(u) + '" style="color:#1a1a18;text-decoration:none;font-weight:700">' + escapeHtml(a.title || '') + '</a>';
+    var lay = b.layout || 'card', sum = b.summary == null ? '80' : b.summary;
+    if (lay === 'title') return '<div style="padding:7px 0;border-bottom:1px solid #e0ddd4;font-size:14px">▶ ' + t + ' <span style="font-size:11px;color:#9a9a8c">' + artDate(a).toLocaleDateString('ja-JP') + '</span></div>';
+    if (lay === 'row') return '<table role="presentation" width="100%" style="margin:0 0 14px;border-bottom:1px solid #e0ddd4;padding-bottom:12px"><tr>'
+      + (a.thumbnail ? '<td width="120" valign="top" style="padding-right:12px"><a href="' + escAttr(u) + '"><img src="' + escAttr(a.thumbnail) + '" width="120" style="display:block;width:120px;height:auto;border-radius:6px" alt="" /></a></td>' : '')
+      + '<td valign="top"><div style="font-size:11px;color:' + G + ';font-weight:700">' + meta + '</div><div style="font-size:15px;margin-top:2px">' + t + '</div>' + artSummaryHtml(a, sum) + '</td></tr></table>';
+    return '<table role="presentation" width="100%" style="margin:0 0 18px;border:1px solid #e0ddd4;border-radius:8px;overflow:hidden">'
+      + (a.thumbnail ? '<tr><td><a href="' + escAttr(u) + '"><img src="' + escAttr(a.thumbnail) + '" width="552" style="display:block;width:100%;height:auto" alt="" /></a></td></tr>' : '')
+      + '<tr><td style="padding:14px 16px"><div style="font-size:11px;color:' + G + ';font-weight:700">' + meta + '</div><div style="font-size:17px;margin:3px 0">' + t + '</div>' + artSummaryHtml(a, sum) + '<div style="margin-top:12px">' + eBtn('続きを読む', u) + '</div></td></tr></table>';
+  }).join('');
+}
+function mailBuildHtml() {
+  var inner = MAIL.blocks.map(function (b) {
+    if (b.type === 'heading') return '<h2 style="font-size:20px;margin:0 0 12px;padding-left:10px;border-left:4px solid ' + G + '">' + escapeHtml(b.text || '') + '</h2>';
+    if (b.type === 'text') return '<p style="margin:0 0 16px">' + escapeHtml(b.body || '').replace(/\n/g, '<br>') + '</p>';
+    if (b.type === 'image' && b.url) { var im = '<img src="' + escAttr(b.url) + '" width="552" style="display:block;width:100%;height:auto;border-radius:6px" alt="" />'; return '<div style="margin:0 0 16px">' + (b.link ? '<a href="' + escAttr(b.link) + '">' + im + '</a>' : im) + '</div>'; }
+    if (b.type === 'button' && b.url) return '<div style="margin:0 0 18px;text-align:center">' + eBtn(b.label, b.url) + '</div>';
+    if (b.type === 'articles') return artBlockHtml(b);
+    if (b.type === 'hr') return '<hr style="border:none;border-top:1px solid #e0ddd4;margin:18px 0" />';
+    return '';
+  }).join('');
+  return '<div style="background:#f4f5f7;padding:24px 12px;font-family:\'Noto Sans JP\',Meiryo,sans-serif"><table role="presentation" align="center" width="100%" style="max-width:600px;background:#fff;border-radius:10px;overflow:hidden">'
+    + '<tr><td style="background:' + G + ';color:#fff;padding:16px 24px;font-size:18px;font-weight:700">アンカツ＋</td></tr>'
+    + '<tr><td style="padding:24px;color:#1a1a18;font-size:14px;line-height:1.8">' + inner + '</td></tr></table></div>';
+}
+function mailBuildText() {
+  var byId = {}; ART.list.forEach(function (a) { byId[a.id] = a; });
+  return MAIL.blocks.map(function (b) {
+    if (b.type === 'heading') return '■ ' + (b.text || '');
+    if (b.type === 'text') return b.body || '';
+    if (b.type === 'image') return b.link || '';
+    if (b.type === 'button') return (b.label || '詳しくはこちら') + '：' + (b.url || '');
+    if (b.type === 'hr') return '----------';
+    if (b.type === 'articles') return (b.ids || []).map(function (id) { var a = byId[id]; return a ? '・' + a.title + '\n  ' + artUrl(a) : ''; }).join('\n');
+    return '';
+  }).filter(Boolean).join('\n\n');
+}
+function mailPreview() {
+  var f = document.getElementById('mc-preview'); f.style.display = 'block'; f.srcdoc = '<meta charset="utf-8">' + mailBuildHtml();
 }
 </script>
 </body>
