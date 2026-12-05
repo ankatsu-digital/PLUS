@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ankatsu-digital.github.io/PLUS/sitemap.xml
+Sitemap: https://ankatsu-sumoto.com/sitemap.xml
