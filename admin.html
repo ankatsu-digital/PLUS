@@ -389,6 +389,7 @@
       <button class="sb-btn"     data-v="spots">🗺️ 地図スポット</button>
       <button class="sb-btn"     data-v="breaking">📡 速報バー設定</button>
       <button class="sb-btn"     data-v="delivery">📅 定期配信</button>
+      <button class="sb-btn" data-v="review">📝 記事確認<span id="sb-review"></span></button>
       <button class="sb-btn"     data-v="newsletter">📧 メールマガジン</button>
       <button class="sb-btn"     data-v="backup">💾 バックアップ</button>
       <button class="sb-btn"     data-v="translate">🌐 翻訳</button>
@@ -399,6 +400,7 @@
       <button class="sb-btn"     data-v="json">📦 JSON入出力</button>
       <button class="sb-btn"     data-v="aichat">🤖 AIアシスタント</button>
       <div class="sb-sec" style="margin-top:.5rem">サイト</div>
+      <a class="sb-btn" href="mail.html">📬 メール</a>
       <a class="sb-btn" href="index.html" target="_blank">🌐 サイトを開く</a>
       <a class="sb-btn" href="ankatsu-map.html" target="_blank">🗺️ アンカツMAPを開く</a>
       <a class="sb-btn" href="register.html" target="_blank">🧑‍💼 投稿者アカウント登録ページ</a>
@@ -664,6 +666,18 @@
               <div class="frow full">
                 <label class="flabel">タグ（カンマ区切り）</label>
                 <input id="f-tags" type="text" class="finput" placeholder="洲本, 移住, イベント" />
+              </div>
+
+              <div class="frow full">
+                <label class="flabel">📨 掲載前の確認依頼（取材先・会社など）</label>
+                <div class="fgrid">
+                  <div class="frow"><input id="f-review-company" type="text" class="finput" placeholder="会社・団体名" /></div>
+                  <div class="frow"><input id="f-review-email" type="email" class="finput" placeholder="確認してもらう人のメールアドレス" /></div>
+                </div>
+                <div style="display:flex;gap:.6rem;align-items:center;margin-top:.5rem;flex-wrap:wrap">
+                  <button type="button" class="btn btn-g btn-sm" onclick="rvSendFromForm()">📨 確認依頼メールを送る</button>
+                  <span id="f-review-status" class="fhint">先に記事を保存（ストック）してから送ってください。送るのは、いま画面にある内容です。</span>
+                </div>
               </div>
 
               <div class="frow full">
@@ -1670,6 +1684,26 @@
         </div>
       </div>
 
+      <!-- 記事確認 -->
+      <div id="v-review" class="view">
+        <div class="panel">
+          <div class="phead">
+            <span class="ptitle">📝 記事確認</span>
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+              <button class="btn btn-o btn-sm" onclick="renderReviewView()">↺ 更新</button>
+              <button class="btn btn-g btn-sm" onclick="rvAutoPlaceAll()">🤖 承認済みをまとめて自動配置</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead><tr><th>記事</th><th>確認者</th><th>状態</th><th>掲載希望日</th><th>掲載日</th><th style="width:90px"></th></tr></thead>
+              <tbody id="rv-tbody"></tbody>
+            </table>
+            <div id="rv-empty" class="etbl" style="display:none">確認依頼はまだありません。記事フォームの「掲載前の確認依頼」から送れます。</div>
+          </div>
+        </div>
+      </div>
+
       <!-- AIアシスタント -->
       <div id="v-aichat" class="view">
         <div class="panel" style="display:flex;flex-direction:column;height:calc(100vh - 200px);min-height:420px">
@@ -1816,6 +1850,11 @@
   </div>
 </div>
 
+<!-- 記事確認 詳細モーダル -->
+<div class="mback" id="rv-modal">
+  <div class="mbox" style="max-width:980px;max-height:94vh;overflow-y:auto" id="rv-modal-body"></div>
+</div>
+
 <!-- トースト -->
 <div id="toasts" style="position:fixed;bottom:1.25rem;right:1.25rem;display:flex;flex-direction:column;gap:.45rem;z-index:9999"></div>
 
@@ -1891,7 +1930,7 @@ var VTITLES = {
   series:'📚 連載・特集',
   authors:'✍️ 執筆者紹介',
   spots:'🗺️ 地図スポット',
-  breaking:'📡 速報バー設定', delivery:'📅 定期配信', tips:'📮 情報提供', backup:'💾 バックアップ', translate:'🌐 翻訳', newsletter:'📧 メールマガジン', json:'📦 JSON入出力',
+  breaking:'📡 速報バー設定', delivery:'📅 定期配信', review:'📝 記事確認', tips:'📮 情報提供', backup:'💾 バックアップ', translate:'🌐 翻訳', newsletter:'📧 メールマガジン', json:'📦 JSON入出力',
   sitefeatures:'📣 サイト機能設定', feedbacklist:'💬 記事フィードバック', analytics:'📊 記事アナリティクス',
   specialpages:'🎌 特設ページ', aichat:'🤖 AIアシスタント', aiwriter:'✍️ AI記事作成'
 };
@@ -1987,6 +2026,7 @@ async function goView(key) {
   if (key==='specialpages') { closeSpecialPageEditor(); await loadArticles(); renderSpecialPagesList(); }
   if (key==='feedbacklist') renderFeedbackList();
   if (key==='aiwriter')  { await loadArticles(); awInit(); }
+  if (key==='review')    renderReviewView();
   closeSB();
   window.scrollTo(0,0);
 }
@@ -2099,6 +2139,7 @@ async function loadAll() {
   await Promise.all([loadArticles(), loadContacts(), loadTips(), loadSubmissions(), loadSeries(), loadSpots(), loadAuthors(), loadAccounts(), loadDelivery(), loadPlans(), loadTranslations()]);
   populateArticleSelectForSpot();
   populateAuthorDatalist();
+  rvBadge();
   renderDash();
 }
 
@@ -7474,6 +7515,202 @@ async function awAddToBreakingBar() {
   } catch (e) { toast('追加失敗: ' + e.message, 'error'); }
 }
 
+
+// ============================================================
+// 記事確認システム（GAS連携）
+// ============================================================
+/* ← メール用GAS（新規に作ったGAS）のウェブアプリURL（…/exec） */
+var REVIEW_GAS_URL = 'https://script.google.com/macros/s/ここにメール用GASのID/exec';
+var RV = { rows: [], cur: null };
+var RV_STATUS = { requested:['⏳ 確認待ち','tag-y'], submitted:['📩 提出済み','tag-r'], returned:['↩ 差し戻し','tag-y'],
+                  approved:['✅ 承認済み','tag-g'], scheduled:['📅 配置済み','tag-g'], published:['公開済み',''], cancelled:['取消',''] };
+
+async function rvCall(p) {
+  var u = window._auth.currentUser; if (!u) throw new Error('ログインしてください');
+  var r = await fetch(REVIEW_GAS_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(Object.assign({ idToken: await u.getIdToken() }, p)) });
+  var j; try { j = await r.json(); } catch (e) { throw new Error('GASの応答を読めません（URLと再デプロイを確認してください）'); }
+  if (!j.ok) throw new Error(j.error || '失敗しました');
+  return j;
+}
+function rvJp(k) { var d = new Date(k + 'T00:00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + DLV_WD[d.getDay()] + ')'; }
+function rvSiteBase() { return location.origin + location.pathname.replace('admin.html', 'index.html'); }
+function rvArticleUrl(a) { return rvSiteBase() + '#article/' + encodeURIComponent(a.slug || a.id); }
+
+// ---------- 記事フォームから依頼 ----------
+async function rvSendFromForm() {
+  var email = document.getElementById('f-review-email').value.trim(), company = document.getElementById('f-review-company').value.trim();
+  if (!editingId) { toast('先に記事を保存（ストック）してから、確認依頼を送ってください', 'warn'); return; }
+  if (!email) { toast('確認してもらう人のメールアドレスを入力してください', 'warn'); return; }
+  var d = getFormData();
+  if (!d.title || !d.body || d.body === '<br>') { toast('タイトルと本文を入力してください', 'warn'); return; }
+  if (!confirm((company || email) + ' 宛に、記事確認のお願いメールを送ります。よろしいですか？')) return;
+  var st = document.getElementById('f-review-status'); st.textContent = '送信中…';
+  try {
+    await rvCall({ type:'review_create', articleId:editingId, title:d.title, body:d.body, thumbnail:d.thumbnail, slug:d.slug,
+      email:email, company:company, weekdays:dlv.weekdays, siteBase:rvSiteBase(),
+      pageUrl: location.origin + location.pathname.replace('admin.html', 'article-confirm.html') });
+    st.textContent = '✅ ' + email + ' 宛に、確認依頼を送りました（「📝 記事確認」で状況を見られます）';
+    toast('確認依頼を送りました 📨'); rvBadge();
+  } catch (e) { st.textContent = ''; toast('送信失敗: ' + e.message, 'error'); }
+}
+
+// ---------- 一覧 ----------
+async function rvBadge() {
+  try { var r = await rvCall({ type:'review_list' }); RV.rows = r.rows; var n = r.rows.filter(function (x) { return x.status === 'submitted'; }).length;
+    var el = document.getElementById('sb-review'); if (el) el.innerHTML = n ? '<span class="nbadge">' + n + '</span>' : ''; } catch (e) {}
+}
+async function renderReviewView() {
+  var tb = document.getElementById('rv-tbody');
+  tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted)">読み込み中…</td></tr>';
+  try { await Promise.all([loadArticles(), loadDelivery(), loadPlans(), rvBadge()]); } catch (e) { toast('読み込み失敗: ' + e.message, 'error'); }
+  document.getElementById('rv-empty').style.display = RV.rows.length ? 'none' : 'block';
+  tb.innerHTML = RV.rows.map(function (r) {
+    var st = RV_STATUS[r.status] || [r.status, ''], p = r.prefs || {};
+    var prefs = (p.dates || []).map(function (k, i) { return (i + 1) + ':' + rvJp(k); }).join(' ') + (p.firstRequired ? ' <span class="tag tag-r">第一必須</span>' : '');
+    return '<tr style="cursor:pointer" onclick="rvOpen(\'' + r.id + '\')"><td style="font-weight:600;font-size:.83rem">' + escapeHtml(r.articleTitle) + '</td>'
+      + '<td style="font-size:.78rem">' + escapeHtml(r.company || '') + '<div style="color:var(--light)">' + escapeHtml(r.email) + '</div></td>'
+      + '<td><span class="tag ' + st[1] + '" style="' + (st[1] ? '' : 'background:#f3f3f3;color:var(--muted)') + '">' + st[0] + '</span></td>'
+      + '<td style="font-size:.78rem">' + (prefs || '—') + '</td><td style="font-size:.8rem;font-weight:700">' + (r.slotDate ? rvJp(r.slotDate) : '—') + '</td>'
+      + '<td><button class="btn btn-o btn-sm">開く</button></td></tr>';
+  }).join('');
+}
+
+// ---------- 配置案（優先度のルール） ----------
+// ・第一希望必須 → 第一希望日だけを候補にする
+// ・それ以外 → 第1〜3希望と、その後の掲載日を候補にし、点数が低い日を選ぶ
+//   （希望順位が後ろほど加点／枠が満杯なら不可（自動配置の予備なら入れ替え可）／同日に同じカテゴリが重なると加点
+//    ／イベント記事は開催日より後は不可）
+function rvPropose(rec, art) {
+  var today = dKey(new Date()), p = rec.prefs || {}, prefs = p.dates || [], first = !!p.firstRequired;
+  var cands = prefs.map(function (k, i) { return { key:k, rank:i }; });
+  if (!first) {
+    var d = new Date((prefs[prefs.length - 1] || today) + 'T00:00:00');
+    for (var n = 0; n < 40; n++) { d.setDate(d.getDate() + 1); cands.push({ key:dKey(d), rank:3 + n * 0.05 }); }
+  }
+  var cat = (art.categories && art.categories[0]) || art.category || '', best = null, why = '';
+  cands.forEach(function (c) {
+    if (c.key < today) return;
+    var r = resolveDay(c.key); if (!r.active) return;
+    if (art.eventDate && c.key > art.eventDate) return;
+    var slots = dlvSlotsOf(c.key), score = c.rank * 2;
+    if (slots.length >= r.perDay) { if (!slots.some(function (s) { return s.autoFilled; })) return; score += 3; }
+    else if (dlvPlansOf(c.key).length && slots.length + dlvPlansOf(c.key).length >= r.perDay) score += .5;
+    if (slots.some(function (s) { return ((s.categories && s.categories[0]) || s.category) === cat; })) score += 1.2;
+    if (!best || score < best.score) best = { key:c.key, score:score, rank:c.rank };
+  });
+  if (!best) return { key:'', why: first ? '第一希望日が満席（または配信日でない・イベント開催日を過ぎる）ため、自動配置できません。日付を選んで配置してください' : '空いている掲載日が見つかりません' };
+  why = best.rank < 3 ? '第' + (Math.floor(best.rank) + 1) + '希望日に配置' : '希望日が埋まっているため、近い空き日に配置';
+  return { key:best.key, why:why };
+}
+
+async function rvPlace(rec, art, keyOverride) {
+  var p = keyOverride ? { key:keyOverride, why:'手動で指定' } : rvPropose(rec, art);
+  if (!p.key) return { ok:false, why:p.why };
+  await dlvAssign(art.id, p.key); // 既存の配置処理（枠の確認・予備の入れ替え・公開日時の設定）
+  var a2 = articles.find(function (x) { return x.id === art.id; }) || art;
+  await rvCall({ type:'review_update', id:rec.id, status:'scheduled', slotDate:p.key, articleUrl:rvArticleUrl(a2) });
+  return { ok:true, key:p.key, why:p.why };
+}
+
+async function rvAutoPlaceAll() {
+  await Promise.all([loadArticles(), loadDelivery(), loadPlans(), rvBadge()]);
+  var list = RV.rows.filter(function (r) { return r.status === 'approved'; });
+  if (!list.length) { toast('承認済みで、未配置の記事はありません', 'warn'); return; }
+  // 先着順ではなく、①第一希望必須 → ②第一希望日が早い順 → ③提出が早い順
+  list.sort(function (a, b) {
+    var fa = a.prefs && a.prefs.firstRequired ? 0 : 1, fb = b.prefs && b.prefs.firstRequired ? 0 : 1; if (fa !== fb) return fa - fb;
+    var da = (a.prefs && a.prefs.dates[0]) || '9', db = (b.prefs && b.prefs.dates[0]) || '9'; if (da !== db) return da < db ? -1 : 1;
+    return (a.submittedAt || '') < (b.submittedAt || '') ? -1 : 1;
+  });
+  if (!confirm(list.length + '件を、優先度に沿って自動配置します。よろしいですか？')) return;
+  var ok = 0, ng = [];
+  for (var i = 0; i < list.length; i++) {
+    var rec = (await rvCall({ type:'review_detail', id:list[i].id })).rec, art = articles.find(function (x) { return x.id === rec.articleId; });
+    if (!art) { ng.push(rec.articleTitle + '（記事が見つかりません）'); continue; }
+    var r = await rvPlace(rec, art);
+    if (r.ok) ok++; else ng.push(rec.articleTitle + '：' + r.why);
+  }
+  toast(ok + '件を配置しました' + (ng.length ? '。配置できなかった記事が' + ng.length + '件あります' : ''), ng.length ? 'warn' : undefined);
+  if (ng.length) alert('自動配置できなかった記事：\n\n' + ng.join('\n'));
+  renderReviewView();
+}
+
+// ---------- 詳細・承認 ----------
+async function rvOpen(id) {
+  try {
+    await Promise.all([loadArticles(), loadDelivery(), loadPlans()]);
+    var rec = (await rvCall({ type:'review_detail', id:id })).rec; RV.cur = rec;
+    var art = articles.find(function (x) { return x.id === rec.articleId; }), ed = rec.edited || rec.snapshot, snap = rec.snapshot, p = rec.prefs || {};
+    var st = RV_STATUS[rec.status] || [rec.status, ''];
+    var prop = (art && p.dates && p.dates.length) ? rvPropose(rec, art) : { key:'', why:'希望日がまだありません' };
+    var opts = '<option value="">（自動配置案に従う）</option>';
+    var d0 = new Date();
+    for (var n = 0; n < 60; n++) {
+      var k = dKey(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + n)), r = resolveDay(k);
+      if (!r.active) continue;
+      opts += '<option value="' + k + '">' + rvJp(k) + '（空き ' + Math.max(0, r.perDay - dlvSlotsOf(k).length) + '/' + r.perDay + '）</option>';
+    }
+    var canAct = ['submitted', 'approved', 'returned'].indexOf(rec.status) >= 0 || rec.status === 'requested';
+    document.getElementById('rv-modal-body').innerHTML =
+      '<h3>' + escapeHtml(rec.articleTitle) + ' <span class="tag ' + st[1] + '">' + st[0] + '</span></h3>'
+      + '<p style="font-size:.82rem;color:var(--muted);margin-bottom:.8rem">' + escapeHtml(rec.company || '') + ' ／ ' + escapeHtml(rec.email) + '</p>'
+      + (rec.edited ? '' : '<div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:.6rem .9rem;font-size:.83rem;margin-bottom:.8rem">まだ提出されていません。</div>')
+      + '<div style="background:var(--bg);border-radius:6px;padding:.7rem 1rem;margin-bottom:.9rem;font-size:.84rem;line-height:1.9">'
+      + '<b>掲載希望日</b>　' + ((p.dates || []).map(function (k, i) { return (i + 1) + '）' + rvJp(k); }).join('　') || '—')
+      + (p.firstRequired ? '　<span class="tag tag-r">第一希望日必須</span>' : '')
+      + (p.reason ? '<br>理由：' + escapeHtml(p.reason) : '')
+      + (rec.edited && rec.edited.memo ? '<br><b>確認者からのメモ</b>：' + escapeHtml(rec.edited.memo) : '') + '</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-bottom:.9rem">'
+      + '<div><div class="flabel" style="margin-bottom:.3rem">依頼時の内容</div><div style="font-weight:700;font-size:.85rem;margin-bottom:.3rem">' + escapeHtml(snap.title) + '</div><iframe id="rv-f1" sandbox style="width:100%;height:340px;border:1px solid var(--border);border-radius:6px"></iframe></div>'
+      + '<div><div class="flabel" style="margin-bottom:.3rem">確認者の編集後' + (rec.edited ? '' : '（未提出）') + '</div><div style="font-weight:700;font-size:.85rem;margin-bottom:.3rem;' + (ed.title !== snap.title ? 'color:var(--red)' : '') + '">' + escapeHtml(ed.title) + '</div><iframe id="rv-f2" sandbox style="width:100%;height:340px;border:1px solid var(--border);border-radius:6px"></iframe></div></div>'
+      + (canAct && rec.status !== 'scheduled' ? '<div style="border:1px solid var(--border);border-radius:var(--r);padding:.8rem 1rem;margin-bottom:.8rem">'
+        + '<div class="flabel" style="margin-bottom:.3rem">🤖 自動配置案</div><div style="font-size:.85rem;margin-bottom:.5rem">' + (prop.key ? '<b>' + rvJp(prop.key) + '</b>　' : '') + escapeHtml(prop.why) + '</div>'
+        + '<div class="flabel" style="margin-bottom:.3rem">日付を指定して配置する場合</div><select id="rv-date" class="fselect" style="max-width:320px">' + opts + '</select></div>' : '')
+      + (rec.slotDate ? '<p style="font-size:.88rem;margin-bottom:.6rem">掲載日：<b>' + rvJp(rec.slotDate) + '</b></p>' : '')
+      + '<div class="macts" style="flex-wrap:wrap">'
+      + '<button class="btn btn-r btn-sm" onclick="rvDelete(\'' + id + '\')">🗑 削除</button>'
+      + '<button class="btn btn-o btn-sm" onclick="rvResend(\'' + id + '\')">📨 依頼を再送</button>'
+      + (rec.edited ? '<button class="btn btn-w btn-sm" onclick="rvReturn(\'' + id + '\')">↩ 差し戻し</button>' : '')
+      + (rec.edited && ['submitted', 'returned', 'requested'].indexOf(rec.status) >= 0 ? '<button class="btn btn-o btn-sm" onclick="rvApprove(false)">✅ 承認（記事に反映のみ）</button>' : '')
+      + (rec.edited && rec.status !== 'scheduled' && rec.status !== 'published' ? '<button class="btn btn-g btn-sm" onclick="rvApprove(true)">✅ 承認して配置</button>' : '')
+      + '<button class="btn btn-o btn-sm" onclick="document.getElementById(\'rv-modal\').classList.remove(\'on\')">閉じる</button></div>';
+    document.getElementById('rv-modal').classList.add('on');
+    document.getElementById('rv-f1').srcdoc = '<meta charset="utf-8"><base target="_blank"><style>body{font:13px/1.8 sans-serif;margin:10px}img{max-width:100%}</style>' + snap.body;
+    document.getElementById('rv-f2').srcdoc = '<meta charset="utf-8"><base target="_blank"><style>body{font:13px/1.8 sans-serif;margin:10px}img{max-width:100%}</style>' + ed.body;
+  } catch (e) { toast('開けません: ' + e.message, 'error'); }
+}
+
+async function rvApprove(place) {
+  var rec = RV.cur, art = articles.find(function (x) { return x.id === rec.articleId; });
+  if (!art) { toast('元の記事が見つかりません（削除された可能性があります）', 'error'); return; }
+  var ed = rec.edited;
+  try {
+    var upd = { title: ed.title, body: ed.body, updatedAt: window._ts() };
+    await window._updateDoc('articles', art.id, upd);
+    await queueTranslations(art.id, Object.assign({}, art, upd), art, true); // 本文が変わったので翻訳もやり直す
+    await rvCall({ type:'review_update', id:rec.id, status:'approved' });
+    await loadArticles();
+    if (place) {
+      var sel = document.getElementById('rv-date'), r = await rvPlace(rec, articles.find(function (x) { return x.id === art.id; }), sel ? sel.value : '');
+      if (!r.ok) { alert('自動配置できませんでした：' + r.why + '\n\n承認と記事への反映は完了しています。日付を指定して、もう一度配置してください。'); }
+      else toast(rvJp(r.key) + ' に配置しました（' + r.why + '）');
+    } else toast('承認して、記事に反映しました ✅');
+    document.getElementById('rv-modal').classList.remove('on'); renderReviewView();
+  } catch (e) { toast('失敗: ' + e.message, 'error'); }
+}
+async function rvReturn(id) {
+  var m = prompt('修正をお願いする内容（確認者へのメールに書かれます）：'); if (m === null) return;
+  try { await rvCall({ type:'review_update', id:id, status:'returned', message:m }); toast('差し戻しました'); document.getElementById('rv-modal').classList.remove('on'); renderReviewView(); }
+  catch (e) { toast('失敗: ' + e.message, 'error'); }
+}
+async function rvResend(id) { try { await rvCall({ type:'review_resend', id:id }); toast('依頼メールを再送しました'); } catch (e) { toast('失敗: ' + e.message, 'error'); } }
+function rvDelete(id) {
+  openPin('確認依頼を削除', 'この確認依頼を削除します（記事は消えません）。', async function () {
+    try { await rvCall({ type:'review_delete', id:id }); toast('削除しました'); document.getElementById('rv-modal').classList.remove('on'); renderReviewView(); }
+    catch (e) { toast('失敗: ' + e.message, 'error'); }
+  });
+}
 </script>
 </body>
 </html>
