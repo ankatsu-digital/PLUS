@@ -2288,11 +2288,19 @@
   var PUSH_VAPID_KEY = 'BDqjF0LvOpdNacP5bOQWqsd3SSO3MrhZzPerQLVKP5v6n4g1ulQUnK2VOSVGcetYQT4p1YybwL45t10rjEo6eXk'; /* ← FirebaseコンソールのWeb Push証明書の鍵に書き換えてください */
   var PUSH_DISMISS_KEY = 'ankatsu_push_prompt_dismissed';
 
+  /* 通知バナーを出せる状態か。true のあいだはメルマガバナーを出さない（＝どちらか一方だけ） */
+  function pushOfferable(){
+    try{
+      if(!PUSH_VAPID_KEY || PUSH_VAPID_KEY.indexOf('YOUR_')>=0) return false; /* 未設定 */
+      if(!('Notification' in window) || !('serviceWorker' in navigator) || !window._messaging) return false;
+      if(Notification.permission!=='default') return false; /* 許可・拒否済み */
+      if(localStorage.getItem(NEWSLETTER_TOKEN_KEY)) return false; /* メルマガ登録済み */
+      return true;
+    }catch(e){ return false; }
+  }
+
   function initPushNotifications(){
-    if(!PUSH_VAPID_KEY || PUSH_VAPID_KEY.indexOf('YOUR_')>=0) return; /* 未設定なら何もしない */
-    if(!('Notification' in window) || !('serviceWorker' in navigator) || !window._messaging) return;
-    if(Notification.permission!=='default') return; /* すでに許可・拒否済みなら何もしない */
-    try{ if(localStorage.getItem(NEWSLETTER_TOKEN_KEY)) return; }catch(e){} /* メルマガ登録済みの人には出さない（どちらか一方だけ） */
+    if(!pushOfferable()) return;
     setTimeout(function(){ var el=document.getElementById('push-banner'); if(el) el.style.display='flex'; }, 2500);
   }
 
@@ -3326,7 +3334,8 @@
   /* ---- 下部バナー：トークンが無い端末にだけ、毎回（リロード時も）表示する ---- */
   function initNewsletterBanner(){
     if(localStorage.getItem(NEWSLETTER_TOKEN_KEY)) return; /* 登録済みならもう出さない */
-    try{ if('Notification' in window && Notification.permission==='granted') return; }catch(e){} /* プッシュ通知をオンにした人には出さない（どちらか一方だけ） */
+    try{ if('Notification' in window && Notification.permission==='granted') return; }catch(e){} /* プッシュ通知をオンにした人には出さない */
+    if(pushOfferable()) return; /* 通知を提案する人には通知バナーだけ出す（どちらか一方だけ） */
     setTimeout(function(){
       var el=document.getElementById('newsletter-banner');
       if(el) el.classList.add('show');
