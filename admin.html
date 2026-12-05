@@ -675,7 +675,8 @@
                   <div class="frow"><input id="f-review-email" type="email" class="finput" placeholder="確認してもらう人のメールアドレス" /></div>
                 </div>
                 <div style="display:flex;gap:.6rem;align-items:center;margin-top:.5rem;flex-wrap:wrap">
-                  <button type="button" class="btn btn-g btn-sm" onclick="rvSendFromForm()">📨 確認依頼メールを送る</button>
+                  <button type="button" class="btn btn-g btn-sm" onclick="rvSendFromForm(false)">📨 確認依頼メールを送る</button>
+                  <button type="button" class="btn btn-o btn-sm" onclick="rvSendFromForm(true)">📋 送らずに文面をコピー</button>
                   <span id="f-review-status" class="fhint">先に記事を保存（ストック）してから送ってください。送るのは、いま画面にある内容です。</span>
                 </div>
               </div>
@@ -1744,6 +1745,19 @@
   </div>
 </div>
 
+
+<!-- 確認依頼の文面コピー -->
+<div class="mback" id="rv-copy-modal">
+  <div class="mbox" style="max-width:560px">
+    <h3>📋 確認依頼の文面</h3>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:.6rem">この文面をコピーして、LINE・メール・FAXなど、使いやすい方法でお渡しください。メールは送っていません。</p>
+    <textarea id="rv-copy-text" class="finput" style="min-height:240px;font-size:.82rem;line-height:1.7"></textarea>
+    <div class="macts">
+      <button class="btn btn-o" onclick="document.getElementById('rv-copy-modal').classList.remove('on')">閉じる</button>
+      <button class="btn" onclick="rvDoCopy()">コピーする</button>
+    </div>
+  </div>
+</div>
 <!-- お問い合わせ詳細モーダル -->
 <div class="mback" id="contact-modal">
   <div class="mbox" style="max-width:520px">
@@ -7538,21 +7552,44 @@ function rvSiteBase() { return location.origin + location.pathname.replace('admi
 function rvArticleUrl(a) { return rvSiteBase() + '#article/' + encodeURIComponent(a.slug || a.id); }
 
 // ---------- 記事フォームから依頼 ----------
-async function rvSendFromForm() {
+async function rvSendFromForm(noMail) {
   var email = document.getElementById('f-review-email').value.trim(), company = document.getElementById('f-review-company').value.trim();
   if (!editingId) { toast('先に記事を保存（ストック）してから、確認依頼を送ってください', 'warn'); return; }
   if (!email) { toast('確認してもらう人のメールアドレスを入力してください', 'warn'); return; }
   var d = getFormData();
   if (!d.title || !d.body || d.body === '<br>') { toast('タイトルと本文を入力してください', 'warn'); return; }
-  if (!confirm((company || email) + ' 宛に、記事確認のお願いメールを送ります。よろしいですか？')) return;
-  var st = document.getElementById('f-review-status'); st.textContent = '送信中…';
+  if (!noMail && !confirm((company || email) + ' 宛に、記事確認のお願いメールを送ります。よろしいですか？')) return;
+  var st = document.getElementById('f-review-status'); st.textContent = noMail ? '準備中…' : '送信中…';
   try {
-    await rvCall({ type:'review_create', articleId:editingId, title:d.title, body:d.body, thumbnail:d.thumbnail, slug:d.slug,
-      email:email, company:company, weekdays:dlv.weekdays, siteBase:rvSiteBase(),
+    var res = await rvCall({ type:'review_create', articleId:editingId, title:d.title, body:d.body, thumbnail:d.thumbnail, slug:d.slug,
+      email:email, company:company, weekdays:dlv.weekdays, siteBase:rvSiteBase(), noMail: !!noMail,
       pageUrl: location.origin + location.pathname.replace('admin.html', 'article-confirm.html') });
-    st.textContent = '✅ ' + email + ' 宛に、確認依頼を送りました（「📝 記事確認」で状況を見られます）';
-    toast('確認依頼を送りました 📨'); rvBadge();
-  } catch (e) { st.textContent = ''; toast('送信失敗: ' + e.message, 'error'); }
+    if (res && res.noMail && res.text) {
+      st.textContent = '📋 文面を用意しました（メールは送っていません）';
+      rvShowCopy(res.text);
+      toast('文面をコピーできます 📋');
+    } else {
+      st.textContent = '✅ ' + email + ' 宛に、確認依頼を送りました（「📝 記事確認」で状況を見られます）';
+      toast('確認依頼を送りました 📨');
+    }
+    rvBadge();
+  } catch (e) { st.textContent = ''; toast('失敗: ' + e.message, 'error'); }
+}
+
+// 確認依頼の文面をコピーするモーダル
+function rvShowCopy(text) {
+  document.getElementById('rv-copy-text').value = text || '';
+  document.getElementById('rv-copy-modal').classList.add('on');
+}
+function rvDoCopy() {
+  var ta = document.getElementById('rv-copy-text');
+  ta.focus(); ta.select();
+  function done() { toast('コピーしました 📋'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value).then(done, function(){ try { document.execCommand('copy'); done(); } catch(e){} });
+  } else {
+    try { document.execCommand('copy'); done(); } catch(e) { toast('コピーできませんでした。文面を長押しで選択してください','warn'); }
+  }
 }
 
 // ---------- 一覧 ----------

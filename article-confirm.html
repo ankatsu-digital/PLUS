@@ -138,6 +138,17 @@
       <p class="hint">提出後も、編集部が確認するまでは、同じリンクから修正して出し直せます。</p>
     </div>
   </div>
+  <!-- ⑤ 提出の取り下げ -->
+  <div id="step-actions" class="hidden">
+    <div class="card">
+      <h2>提出の取り下げ</h2>
+      <p class="lead">提出済みの内容を直したいときは、いったん取り下げてから編集し直してください。この確認依頼そのものを止めるときは「このリンクを無効にする」を選んでください。</p>
+      <div class="row">
+        <button class="btn sub" onclick="withdraw()">提出を取り下げる</button>
+        <button class="btn sub" onclick="invalidateLink()">このリンクを無効にする</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -222,6 +233,9 @@ async function load() {
 
   // 編集できる状態なら、そのまま／編集する を選べる
   show('pv-choose', !!r.editable);
+  // 提出済みなら、取り下げ／リンク無効化を出す
+  show('step-actions', r.status === 'submitted');
+  if (r.status === 'cancelled') { show('step-dates', false); show('step-edit', false); show('pv-choose', false); }
 
   // すでに希望日を出している場合は、その日付を引き継ぐ
   ST.picked = ((r.prefs && r.prefs.dates) || []).filter(function (d) { return d; }).slice(0, 3);
@@ -328,6 +342,24 @@ function renderPicked() {
   }).join('');
 }
 
+async function withdraw() {
+  if (!confirm('提出を取り下げます。もう一度編集できる状態に戻ります。よろしいですか？')) return;
+  try {
+    await call({ type: 'review_withdraw' });
+    pageMsg('ok', '取り下げました。もう一度編集できます。');
+    await load();
+  } catch (e) { pageMsg('err', e.message); }
+}
+
+async function invalidateLink() {
+  if (!confirm('このリンクを無効にします。以後、このページは使えなくなります。よろしいですか？')) return;
+  try {
+    await call({ type: 'review_cancel_link' });
+    pageMsg('ok', 'このリンクを無効にしました。');
+    await load();
+  } catch (e) { pageMsg('err', e.message); }
+}
+
 async function save(submit) {
   if (ST.mode === 'view') return;
   if (submit && !ST.picked.length) { pageMsg('err', '掲載希望日を1つ以上選んでください'); return; }
@@ -351,6 +383,7 @@ async function save(submit) {
       ST.mode = 'view';
       renderPicked();
       show('b-submit', false);
+      show('step-actions', true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       pageMsg('ok', '一時保存しました。');
