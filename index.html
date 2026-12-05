@@ -2282,21 +2282,21 @@
 
   /* ---- プッシュ通知（Firebase Cloud Messaging + Google Apps Script） ----
      下の2つを設定するまでは、バナーは表示されません。 */
-  var PUSH_GAS_URL = ''; /* 任意：購読トークンを保存するGASのURL（未設定でも通知は動く） */
-  var PUSH_VAPID_KEY = 'BDqjF0LvOpdNacP5bOQWqsd3SSO3MrhZzPerQLVKP5v6n4g1ulQUnK2VOSVGcetYQT4p1YybwL45t10rjEo6eXk'; /* Firebase ウェブプッシュ証明書（2026/07/19 追加） */
+  var PUSH_GAS_URL = 'https://script.google.com/macros/s/XXXXXXXXXXXXXXXX/exec'; /* ← 発行したGASウェブアプリのURLに書き換えてください */
+  var PUSH_VAPID_KEY = 'YOUR_VAPID_KEY_HERE'; /* ← FirebaseコンソールのWeb Push証明書の鍵に書き換えてください */
   var PUSH_DISMISS_KEY = 'ankatsu_push_prompt_dismissed';
 
   function initPushNotifications(){
-    if(!PUSH_VAPID_KEY || PUSH_VAPID_KEY.indexOf('YOUR_')>=0) return; /* 未設定なら何もしない */
+    if(PUSH_GAS_URL.indexOf('XXXX')>=0 || PUSH_VAPID_KEY.indexOf('YOUR_')>=0) return; /* 未設定なら何もしない */
     if(!('Notification' in window) || !('serviceWorker' in navigator) || !window._messaging) return;
     if(Notification.permission!=='default') return; /* すでに許可・拒否済みなら何もしない */
-    if(localStorage.getItem(PUSH_DISMISS_KEY)==='1') return;
+    try{ if(localStorage.getItem(NEWSLETTER_TOKEN_KEY)) return; }catch(e){} /* メルマガ登録済みの人には出さない（どちらか一方だけ） */
     setTimeout(function(){ var el=document.getElementById('push-banner'); if(el) el.style.display='flex'; }, 2500);
   }
 
   function dismissPushBanner(remember){
+    /* 閉じた状態は保存しない → 次に来たときまた出す（許可/拒否済みなら initPushNotifications が出さない） */
     document.getElementById('push-banner').style.display='none';
-    if(remember) localStorage.setItem(PUSH_DISMISS_KEY,'1');
   }
 
   async function enablePushNotifications(){
@@ -2310,15 +2310,11 @@
       var reg=await navigator.serviceWorker.register('firebase-messaging-sw.js');
       var token=await window._getToken(window._messaging, {vapidKey:PUSH_VAPID_KEY, serviceWorkerRegistration:reg});
       if(!token){ showShareToast('通知の登録に失敗しました'); return; }
-      if(PUSH_GAS_URL && PUSH_GAS_URL.indexOf('XXXX')<0){
-        try{
-          await fetch(PUSH_GAS_URL, {
-            method:'POST',
-            headers:{'Content-Type':'text/plain;charset=utf-8'},
-            body: JSON.stringify({action:'subscribe', token:token})
-          });
-        }catch(e){ console.warn('token save skipped:', e); }
-      }
+      await fetch(PUSH_GAS_URL, {
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({action:'subscribe', token:token})
+      });
       dismissPushBanner(true);
       showShareToast('プッシュ通知をオンにしました');
     }catch(e){
@@ -3326,6 +3322,7 @@
   /* ---- 下部バナー：トークンが無い端末にだけ、毎回（リロード時も）表示する ---- */
   function initNewsletterBanner(){
     if(localStorage.getItem(NEWSLETTER_TOKEN_KEY)) return; /* 登録済みならもう出さない */
+    try{ if('Notification' in window && Notification.permission==='granted') return; }catch(e){} /* プッシュ通知をオンにした人には出さない（どちらか一方だけ） */
     setTimeout(function(){
       var el=document.getElementById('newsletter-banner');
       if(el) el.classList.add('show');
