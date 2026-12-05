@@ -2299,7 +2299,36 @@
     }catch(e){ return false; }
   }
 
+  /* iPhone/iPad は「ホーム画面に追加」したアプリでしか通知が使えない（Safariのタブでは不可） */
+  function isIOS(){
+    try{
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+             (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }catch(e){ return false; }
+  }
+  function isStandalone(){
+    try{
+      return (window.navigator.standalone === true) ||
+             (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    }catch(e){ return false; }
+  }
+  function iosNeedsInstall(){ return isIOS() && !isStandalone(); }
+
+  function showIOSInstallHelp(){
+    alert('iPhoneの場合\n\n1. Safariで ankatsu-sumoto.com を開く\n2. 下の共有ボタン（□に↑）をタップ\n3. 「ホーム画面に追加」をタップ\n4. 追加したアイコンからアプリを開く\n5. 出てくる通知の案内で「オンにする」\n\n※Safariのタブのままでは通知は使えません。');
+  }
+
   function initPushNotifications(){
+    if(iosNeedsInstall()){
+      setTimeout(function(){
+        var el=document.getElementById('push-banner'); if(!el) return;
+        var t=el.querySelector('.push-banner-title'); if(t) t.textContent='iPhoneは「ホーム画面に追加」で通知が使えます';
+        var sb=el.querySelector('.push-banner-sub'); if(sb) sb.textContent='共有ボタン →「ホーム画面に追加」→ 追加したアイコンから開いて通知をオンに';
+        var pri=el.querySelector('.push-banner-btn-primary'); if(pri){ pri.textContent='追加のしかた'; pri.setAttribute('onclick','showIOSInstallHelp()'); }
+        el.style.display='flex';
+      }, 2500);
+      return;
+    }
     if(!pushOfferable()) return;
     setTimeout(function(){ var el=document.getElementById('push-banner'); if(el) el.style.display='flex'; }, 2500);
   }
@@ -2348,7 +2377,7 @@
       showShareToast('プッシュ通知をオンにしました');
     }catch(e){
       console.error('push subscribe error:', e);
-      showShareToast('通知の設定に失敗しました');
+      showShareToast(isIOS() ? '通知の設定に失敗しました（ホーム画面に追加したアプリから開いて試してください）' : '通知の設定に失敗しました');
     }
   }
 
@@ -3352,7 +3381,7 @@
   function initNewsletterBanner(){
     if(localStorage.getItem(NEWSLETTER_TOKEN_KEY)) return; /* 登録済みならもう出さない */
     try{ if('Notification' in window && Notification.permission==='granted') return; }catch(e){} /* プッシュ通知をオンにした人には出さない */
-    if(pushOfferable()) return; /* 通知を提案する人には通知バナーだけ出す（どちらか一方だけ） */
+    if(pushOfferable() || iosNeedsInstall()) return; /* 通知を提案する人／iPhoneの追加案内を出す人には通知バナーだけ（どちらか一方） */
     setTimeout(function(){
       var el=document.getElementById('newsletter-banner');
       if(el) el.classList.add('show');
