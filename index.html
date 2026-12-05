@@ -2282,12 +2282,12 @@
 
   /* ---- プッシュ通知（Firebase Cloud Messaging + Google Apps Script） ----
      下の2つを設定するまでは、バナーは表示されません。 */
-  var PUSH_GAS_URL = 'https://script.google.com/macros/s/XXXXXXXXXXXXXXXX/exec'; /* ← 発行したGASウェブアプリのURLに書き換えてください */
-  var PUSH_VAPID_KEY = 'YOUR_VAPID_KEY_HERE'; /* ← FirebaseコンソールのWeb Push証明書の鍵に書き換えてください */
+  var PUSH_GAS_URL = ''; /* 任意：購読トークンを保存するGASのURL（未設定でも通知は動く） */
+  var PUSH_VAPID_KEY = 'BDqjF0LvOpdNacP5bOQWqsd3SSO3MrhZzPerQLVKP5v6n4g1ulQUnK2VOSVGcetYQT4p1YybwL45t10rjEo6eXk'; /* Firebase ウェブプッシュ証明書（2026/07/19 追加） */
   var PUSH_DISMISS_KEY = 'ankatsu_push_prompt_dismissed';
 
   function initPushNotifications(){
-    if(PUSH_GAS_URL.indexOf('XXXX')>=0 || PUSH_VAPID_KEY.indexOf('YOUR_')>=0) return; /* 未設定なら何もしない */
+    if(!PUSH_VAPID_KEY || PUSH_VAPID_KEY.indexOf('YOUR_')>=0) return; /* 未設定なら何もしない */
     if(!('Notification' in window) || !('serviceWorker' in navigator) || !window._messaging) return;
     if(Notification.permission!=='default') return; /* すでに許可・拒否済みなら何もしない */
     if(localStorage.getItem(PUSH_DISMISS_KEY)==='1') return;
@@ -2310,11 +2310,15 @@
       var reg=await navigator.serviceWorker.register('firebase-messaging-sw.js');
       var token=await window._getToken(window._messaging, {vapidKey:PUSH_VAPID_KEY, serviceWorkerRegistration:reg});
       if(!token){ showShareToast('通知の登録に失敗しました'); return; }
-      await fetch(PUSH_GAS_URL, {
-        method:'POST',
-        headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify({action:'subscribe', token:token})
-      });
+      if(PUSH_GAS_URL && PUSH_GAS_URL.indexOf('XXXX')<0){
+        try{
+          await fetch(PUSH_GAS_URL, {
+            method:'POST',
+            headers:{'Content-Type':'text/plain;charset=utf-8'},
+            body: JSON.stringify({action:'subscribe', token:token})
+          });
+        }catch(e){ console.warn('token save skipped:', e); }
+      }
       dismissPushBanner(true);
       showShareToast('プッシュ通知をオンにしました');
     }catch(e){
@@ -3595,13 +3599,5 @@
   });
   </script>
   <script src="tsunami-widget.js"></script>
-<script>
-/* PWA: Service Worker 登録（インストール可能化・通知の受け皿） */
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(function(){});
-  });
-}
-</script>
 </body>
 </html>
