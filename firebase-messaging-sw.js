@@ -47,3 +47,7 @@ self.addEventListener('notificationclick', function (event) {
 
 /* インストール可能条件のため fetch ハンドラを登録（中身はネットワークへ素通し） */
 self.addEventListener('fetch', function () {});
+
+/* 更新をすぐ有効化（古いSWが残って二重表示になるのを防ぐ） */
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (event) { event.waitUntil(self.clients.claim()); });
