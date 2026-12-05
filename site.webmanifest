@@ -11,15 +11,51 @@
   "background_color": "#faf9f6",
   "theme_color": "#2d6a4f",
   "icons": [
-    { "src": "/web-app-manifest-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/web-app-manifest-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/web-app-manifest-maskable-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/web-app-manifest-maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/web-app-manifest-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/web-app-manifest-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/web-app-manifest-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/web-app-manifest-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
-  "categories": ["news", "lifestyle"],
+  "categories": [
+    "news",
+    "lifestyle"
+  ],
   "shortcuts": [
-    { "name": "ホーム", "url": "/" },
-    { "name": "イベントカレンダー", "url": "/#cat/calendar" },
-    { "name": "お問い合わせ", "url": "/contact.html" }
+    {
+      "name": "ホーム",
+      "url": "/"
+    },
+    {
+      "name": "イベントカレンダー",
+      "url": "/#cat/calendar"
+    },
+    {
+      "name": "お問い合わせ",
+      "url": "/contact.html"
+    },
+    {
+      "name": "管理者ページ",
+      "url": "/admin.html"
+    }
   ]
 }

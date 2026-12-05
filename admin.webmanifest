@@ -5,7 +5,7 @@
   "description": "アンカツ＋の記事管理・配信・購読者管理を行う管理用アプリ。",
   "lang": "ja",
   "start_url": "/admin.html",
-  "scope": "/",
+  "scope": "/admin.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#faf9f6",
