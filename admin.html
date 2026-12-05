@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>アンカツ＋ 管理者ページ</title>
   <link rel="manifest" href="/admin.webmanifest" />
+  <link rel="apple-touch-icon" href="/admin-icon-192.png" />
+  <link rel="icon" href="/admin-icon-192.png" />
   <meta name="theme-color" content="#2d6a4f" />
   <meta name="application-name" content="アンカツ＋ 管理者ページ" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -19,6 +21,9 @@
       getFirestore, collection, getDocs, addDoc, updateDoc,
       deleteDoc, doc, serverTimestamp, setDoc, getDoc
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    /* サイト本体（公開サイト）のベースURL。管理画面はサブドメインで動くため固定 */
+    const SITE_BASE = "https://ankatsu-sumoto.com";
 
     const firebaseConfig = {
       apiKey:            "AIzaSyC4HUWd4c5_fdgA-k34i1uthozfqYcRn9A",
@@ -406,10 +411,10 @@
       <button class="sb-btn"     data-v="json">📦 JSON入出力</button>
       <button class="sb-btn"     data-v="aichat">🤖 AIアシスタント</button>
       <div class="sb-sec" style="margin-top:.5rem">サイト</div>
-      <a class="sb-btn" href="mail.html">📬 メール</a>
-      <a class="sb-btn" href="index.html" target="_blank">🌐 サイトを開く</a>
-      <a class="sb-btn" href="ankatsu-map.html" target="_blank">🗺️ アンカツMAPを開く</a>
-      <a class="sb-btn" href="register.html" target="_blank">🧑‍💼 投稿者アカウント登録ページ</a>
+      <a class="sb-btn" href="https://ankatsu-sumoto.com/mail.html">📬 メール</a>
+      <a class="sb-btn" href="https://ankatsu-sumoto.com/" target="_blank">🌐 サイトを開く</a>
+      <a class="sb-btn" href="https://ankatsu-sumoto.com/ankatsu-map.html" target="_blank">🗺️ アンカツMAPを開く</a>
+      <a class="sb-btn" href="https://ankatsu-sumoto.com/register.html" target="_blank">🧑‍💼 投稿者アカウント登録ページ</a>
     </div>
     <div class="sb-foot">
       <div class="sb-user">👤 <span id="sb-email"></span></div>
@@ -463,8 +468,8 @@
               <h2 style="font-family:var(--serif);font-size:1.3rem;margin-bottom:.75rem">ようこそ、<span id="dash-contrib-name">-</span> さん</h2>
               <p style="color:var(--muted);font-size:.9rem;line-height:1.9">投稿者アカウントとしてログインしています。この管理画面では、ご自身の執筆者プロフィールの編集ができます。記事の投稿や、投稿状況の確認はマイページから行ってください。</p>
               <div style="display:flex;gap:.65rem;margin-top:1.5rem;flex-wrap:wrap">
-                <a href="register.html" class="btn btn-g">🧑‍💼 マイページを開く</a>
-                <a href="submit.html" class="btn btn-o">📝 記事を投稿する</a>
+                <a href="https://ankatsu-sumoto.com/register.html" class="btn btn-g">🧑‍💼 マイページを開く</a>
+                <a href="https://ankatsu-sumoto.com/submit.html" class="btn btn-o">📝 記事を投稿する</a>
                 <button class="btn btn-o" onclick="goView('authors')">✍️ プロフィールを編集する</button>
               </div>
             </div>
@@ -744,6 +749,14 @@
                 <div class="crow">
                   <input id="f-push" type="checkbox" checked />
                   <label for="f-push">🔔 公開時にプッシュ通知を送る（アプリの通知）</label>
+                </div>
+                <div class="crow" style="margin-top:.45rem">
+                  <label for="f-push-type" style="font-size:.82rem;color:var(--muted)">通知の文面</label>
+                  <select id="f-push-type" class="finput" style="max-width:220px">
+                    <option value="auto">自動（初回は新規・送信済みなら更新）</option>
+                    <option value="new">新規記事として</option>
+                    <option value="update">更新記事として</option>
+                  </select>
                 </div>
                 <div class="crow">
                   <input id="f-newsletter" type="checkbox" checked />
@@ -1274,10 +1287,24 @@
             <label class="flabel">タップ先URL（空欄ならトップページ）</label>
             <input class="finput" id="push-url" placeholder="https://ankatsu-sumoto.com/..." style="width:100%" />
           </div>
+          <div style="margin-top:.75rem">
+            <label class="flabel">画像URL（任意・Androidのみ表示）</label>
+            <input class="finput" id="push-image" placeholder="https://...（空欄なら画像なし）" style="width:100%" />
+          </div>
+          <div style="margin-top:.75rem">
+            <label class="flabel">予約送信（任意）</label>
+            <input class="finput" id="push-when" type="datetime-local" style="width:100%" />
+            <div class="fhint">日時を入れると、その時刻に自動で送ります（5分おきにチェック）。空欄なら「送信する」で今すぐ送信します。</div>
+          </div>
           <div style="margin-top:1.1rem;display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
             <button class="btn btn-g" onclick="sendPushManual()">送信する</button>
             <button class="btn btn-o" onclick="loadPushCount()">購読者数を更新</button>
             <span id="push-count" style="color:var(--muted);font-size:.85rem"></span>
+          </div>
+          <div style="margin-top:1.5rem">
+            <h3 style="font-size:.95rem">⏰ 予約中の通知</h3>
+            <div id="push-sched-list" style="font-size:.86rem;color:var(--muted)">読み込み中…</div>
+            <div style="margin-top:.6rem"><button class="btn btn-o btn-sm" onclick="loadScheduledPushes()">予約一覧を更新</button></div>
           </div>
         </div>
       </div>
@@ -2050,6 +2077,7 @@ async function goView(key) {
     document.getElementById('dash-contributor-content').style.display = isAdmin ? 'none' : 'block';
     if (isAdmin) { renderDash(); refreshTodayData(); } else renderContributorDashboard();
   }
+  if (key==='push')      { loadPushCount(); loadScheduledPushes(); }
   if (key==='contacts')  renderContacts();
   if (key==='tips')      renderTips();
   if (key==='backup')    renderBackupView();
@@ -2787,7 +2815,7 @@ function setArtTab(t){ artTab = t; renderArticles(document.getElementById('art-s
 function copyUnlistedLink(id){
   var a = articles.find(function(x){ return x.id===id; });
   if (!a) return;
-  var url = location.origin + location.pathname.replace('admin.html','index.html') + '#article/' + encodeURIComponent(a.slug||a.id);
+  var url = SITE_BASE + '/#article/' + encodeURIComponent(a.slug||a.id);
   var text = url + (a.accessPassword ? '\nパスワード: ' + a.accessPassword : '');
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function(){ toast('リンクとパスワードをコピーしました 📋'); });
@@ -3162,7 +3190,7 @@ async function approveSubmission(id, mode) {
       title: d.title,
       category: d.category,
       published_at: new Date().toLocaleString('ja-JP'),
-      article_url: location.origin + location.pathname.replace('admin.html', 'index.html') + '#article/' + encodeURIComponent(d.slug),
+      article_url: SITE_BASE + '/#article/' + encodeURIComponent(d.slug),
       edit_summary: editSummary,
       body: (d.body || '').replace(/<[^>]*>/g, '').slice(0, 800)
     });
@@ -3289,7 +3317,7 @@ async function changeAccountRole(id) {
   } catch(e) { toast('役職の保存に失敗: '+e.message, 'error'); }
 }
 
-function registerUrl() { return location.origin + location.pathname.replace('admin.html', 'register.html'); }
+function registerUrl() { return SITE_BASE + '/register.html'; }
 
 // ---- 投稿者ロール用：ダッシュボード（審査状況の確認・追加確認への回答・投稿導線） ----
 function renderContributorDashboard() {
@@ -3890,6 +3918,7 @@ function getFormData() {
     accessPassword: document.getElementById('f-unlisted').checked ? document.getElementById('f-access-pw').value.trim() : '',
     sendNewsletter: document.getElementById('f-newsletter') ? (document.getElementById('f-newsletter').checked && !document.getElementById('f-unlisted').checked) : false,
     sendPush: document.getElementById('f-push') ? (document.getElementById('f-push').checked && !document.getElementById('f-unlisted').checked) : false,
+    pushType: document.getElementById('f-push-type') ? document.getElementById('f-push-type').value : 'auto',
     body:      getBodyHtml()
   };
 }
@@ -3932,6 +3961,7 @@ function setFormData(d) {
   toggleUnlistedField();
   if (document.getElementById('f-newsletter')) document.getElementById('f-newsletter').checked = (d.sendNewsletter !== false) && !d.unlisted;
   if (document.getElementById('f-push')) document.getElementById('f-push').checked = (d.sendPush !== false) && !d.unlisted;
+  if (document.getElementById('f-push-type')) document.getElementById('f-push-type').value = d.pushType || 'auto';
   updatePubBtnLabel();
 }
 
@@ -4018,6 +4048,7 @@ async function pubArticle() {
       await queueTranslations(editingId, d, prevArt);
       toast(goingLive ? '記事を公開しました ✅' : (scheduleOn ? '予約日時を更新しました ⏰' : '記事を更新しました ✅'));
       if (goingLive) { sendNewsletterForArticle(Object.assign({ id: editingId }, d)); sendPushForArticle(Object.assign({ id: editingId }, d)); }
+      else if (scheduleOn && d.sendPush && !d.unlisted) { schedulePushForArticle(Object.assign({ id: editingId, sendPush: true }, d), d.createdAt); }
     } else {
       if (!scheduleOn) d.createdAt = window._ts();
       if (_role === 'contributor' && window._auth && window._auth.currentUser) {
@@ -4028,6 +4059,7 @@ async function pubArticle() {
       toast((d.deliveryMode==='stock'||d.deliveryMode==='reserve') ? 'ストックに保存しました 📦（「📅 定期配信」で枠に入れると公開されます）' : (scheduleOn ? '予約投稿を設定しました ⏰' : '記事を公開しました ✅'));
       if (editingDraftId) { delDraft(editingDraftId); editingDraftId = null; } // 下書きから公開した場合は元の下書きを消す
       if (scheduleOn) {
+        if (!d.unlisted && d.sendPush) schedulePushForArticle(Object.assign({ id: newArtRef.id, sendPush: true }, d), d.createdAt);
         if (!d.unlisted && d.sendNewsletter) toast('予約投稿のため、公開時刻になったら記事一覧の📧ボタンからメールマガジンを配信してください', 'warn');
       } else {
         sendNewsletterForArticle(Object.assign({ id: newArtRef.id }, d));
@@ -5125,20 +5157,83 @@ async function loadPushCount() {
   el.textContent = (res && res.ok) ? ('購読者 ' + res.count + '人') : '購読者数を取得できませんでした';
 }
 
+// 通知の文面を決める（auto＝まだ送っていなければ新規、送信済みなら更新）
+function pushMessageFor(articleData) {
+  var pt = articleData.pushType || 'auto';
+  var type = pt;
+  if (pt === 'auto') type = articleData.pushSentAt ? 'update' : 'new';
+  return {
+    type: type,
+    body: (type === 'update') ? '記事を更新しました' : '新しい記事が公開されました'
+  };
+}
+
+function articlePushImage(a) {
+  return (a && a.thumbnail) ? a.thumbnail : '';
+}
+
 // 記事公開時にプッシュ通知を送る。新規公開・承認・AI投稿から呼ばれる。
 async function sendPushForArticle(articleData) {
   if (!articleData) return;
   if (articleData.unlisted) return;
   if (['stock','reserve','scheduled'].indexOf(articleData.deliveryMode) >= 0) return;
   if (articleData.sendPush === false) return;
+  var msg = pushMessageFor(articleData);
   var res = await sendPushGas({
     action: 'send',
     title: articleData.title || 'アンカツ＋',
-    body: '新しい記事が公開されました',
-    url: articlePushUrl(articleData)
+    body: msg.body,
+    url: articlePushUrl(articleData),
+    image: articlePushImage(articleData)
   });
-  if (res && res.ok) toast('プッシュ通知を' + (res.sent || 0) + '人に送信しました 🔔');
-  else if (res && res.error) toast('プッシュ通知: ' + res.error, 'warn');
+  if (res && res.ok) {
+    toast('プッシュ通知を' + (res.sent || 0) + '人に送信しました 🔔');
+    if (articleData.id && window._updateDoc) {
+      try { await window._updateDoc('articles', articleData.id, { pushSentAt: window._ts() }); } catch (e) { console.warn(e); }
+    }
+  } else if (res && res.error) toast('プッシュ通知: ' + res.error, 'warn');
+}
+
+// 予約日時にプッシュ通知を予約する（予約投稿の公開時刻など）
+async function schedulePushForArticle(articleData, whenIso) {
+  if (!articleData || !whenIso) return;
+  if (articleData.unlisted) return;
+  if (articleData.sendPush === false) return;
+  var msg = pushMessageFor(articleData);
+  var res = await sendPushGas({
+    action: 'schedule',
+    sendAt: new Date(whenIso).toISOString(),
+    title: articleData.title || 'アンカツ＋',
+    body: msg.body,
+    url: articlePushUrl(articleData),
+    image: articlePushImage(articleData)
+  });
+  if (res && res.ok) toast('プッシュ通知を ' + new Date(whenIso).toLocaleString('ja-JP') + ' に予約しました ⏰');
+  else if (res && res.error) toast('プッシュ通知の予約: ' + res.error, 'warn');
+}
+
+async function loadScheduledPushes() {
+  var el = document.getElementById('push-sched-list');
+  if (!el || !PUSH_GAS_URL) return;
+  var res = await sendPushGas({ action: 'scheduled' });
+  if (!res || !res.ok) { el.textContent = '予約を取得できませんでした'; return; }
+  var items = res.items || [];
+  if (!items.length) { el.textContent = '予約中の通知はありません'; return; }
+  el.innerHTML = items.map(function(it){
+    var d = new Date(it.sendAt);
+    var label = isNaN(d) ? it.sendAt : d.toLocaleString('ja-JP');
+    return '<div style="display:flex;gap:.6rem;align-items:center;padding:.35rem 0;border-bottom:1px solid var(--border);flex-wrap:wrap">'
+      + '<span style="color:var(--text);font-weight:600">' + escapeHtml(label) + '</span>'
+      + '<span>' + escapeHtml(it.title || '') + '</span>'
+      + '<button class="btn btn-o btn-sm" onclick="cancelScheduledPush(\'' + it.id + '\')">取消</button></div>';
+  }).join('');
+}
+
+async function cancelScheduledPush(id) {
+  if (!confirm('この予約通知を取り消しますか？')) return;
+  var res = await sendPushGas({ action: 'cancel', id: id });
+  if (res && res.ok) { toast('取り消しました'); loadScheduledPushes(); }
+  else toast('取り消せませんでした', 'warn');
 }
 
 function sendPushManualForArticle(id) {
@@ -5154,9 +5249,20 @@ async function sendPushManual() {
   var t = document.getElementById('push-title').value.trim();
   var b = document.getElementById('push-body').value.trim();
   var u = document.getElementById('push-url').value.trim();
+  var img = document.getElementById('push-image') ? document.getElementById('push-image').value.trim() : '';
+  var when = document.getElementById('push-when') ? document.getElementById('push-when').value : '';
   if (!t) { toast('タイトルを入れてください', 'warn'); return; }
+  if (when) {
+    var d = new Date(when);
+    if (isNaN(d)) { toast('予約日時が正しくありません', 'warn'); return; }
+    if (!confirm(d.toLocaleString('ja-JP') + ' にプッシュ通知を予約します。よろしいですか？')) return;
+    var r2 = await sendPushGas({ action:'schedule', sendAt: d.toISOString(), title:t, body:b, url:u, image:img });
+    if (r2 && r2.ok) { toast('予約しました ⏰'); loadScheduledPushes(); }
+    else toast('予約できませんでした: ' + ((r2 && r2.error) || ''), 'error');
+    return;
+  }
   if (!confirm('プッシュ通知を送信します。よろしいですか？')) return;
-  var res = await sendPushGas({ action:'send', title:t, body:b, url:u });
+  var res = await sendPushGas({ action:'send', title:t, body:b, url:u, image:img });
   if (res && res.ok) { toast('送信しました（成功' + res.sent + ' / 失敗' + res.failed + '）🔔'); loadPushCount(); }
   else toast('送信できませんでした: ' + ((res && res.error) || ''), 'error');
 }
@@ -5890,7 +5996,7 @@ function previewSpecialPage() {
   if (!slug) { toast('スラッグを入力してから保存し、プレビューしてください', 'warn'); return; }
   if (!spCurrentId) { toast('先に保存してからプレビューしてください', 'warn'); return; }
   if (document.getElementById('spg-status').value !== 'published') { toast('プレビューは「公開」状態で保存した場合のみ見られます（下書き中は非公開サイトからは見えません）', 'warn'); return; }
-  window.open(location.origin + location.pathname.replace('admin.html', 'index.html') + '#special/' + encodeURIComponent(slug), '_blank');
+  window.open(SITE_BASE + '/#special/' + encodeURIComponent(slug), '_blank');
 }
 
 // ---- ブロック一覧の描画 ----
@@ -6916,7 +7022,7 @@ function confirmAiChatArticle(draft, doPost, wrapEl) {
     })
     .then(function (ref) {
       queueTranslations(ref.id, newData, null, true);
-      var articleUrl = location.origin + location.pathname.replace('admin.html', 'index.html') + '#article/' + encodeURIComponent(newData.slug);
+      var articleUrl = SITE_BASE + '/#article/' + encodeURIComponent(newData.slug);
       resultEl.style.color = 'var(--green)';
       resultEl.innerHTML = '✅ ストックに保存しました' + (newData.thumbnail ? '（アイキャッチ画像つき）' : '') + '　「📅 定期配信」で枠に入れると公開されます';
       pushAiChatFunctionResponse('propose_article', { ok: true, posted: true, id: ref.id, title: newData.title, url: articleUrl });
@@ -7651,7 +7757,7 @@ async function rvCall(p) {
   return j;
 }
 function rvJp(k) { var d = new Date(k + 'T00:00:00'); return (d.getMonth() + 1) + '/' + d.getDate() + '(' + DLV_WD[d.getDay()] + ')'; }
-function rvSiteBase() { return location.origin + location.pathname.replace('admin.html', 'index.html'); }
+function rvSiteBase() { return SITE_BASE + '/'; }
 function rvArticleUrl(a) { return rvSiteBase() + '#article/' + encodeURIComponent(a.slug || a.id); }
 
 // ---------- 記事フォームから依頼 ----------
@@ -7666,7 +7772,7 @@ async function rvSendFromForm(noMail) {
   try {
     var res = await rvCall({ type:'review_create', articleId:editingId, title:d.title, body:d.body, thumbnail:d.thumbnail, slug:d.slug,
       email:email, company:company, weekdays:dlv.weekdays, siteBase:rvSiteBase(), noMail: !!noMail,
-      pageUrl: location.origin + location.pathname.replace('admin.html', 'article-confirm.html') });
+      pageUrl: SITE_BASE + '/article-confirm.html' });
     if (res && res.noMail && res.text) {
       st.textContent = '📋 文面を用意しました（メールは送っていません）';
       rvShowCopy(res.text);
