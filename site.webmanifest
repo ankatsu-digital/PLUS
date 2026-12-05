@@ -55,7 +55,7 @@
     },
     {
       "name": "管理者ページ",
-      "url": "/admin.html"
+      "url": "https://admin.ankatsu-sumoto.com/"
     }
   ]
 }
