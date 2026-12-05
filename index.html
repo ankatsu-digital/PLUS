@@ -301,8 +301,8 @@
     #share-toast-container{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);z-index:9998;display:flex;flex-direction:column;align-items:center;gap:.5rem}
     .share-toast{background:var(--text-main);color:var(--bg);padding:.6rem 1.25rem;border-radius:20px;font-size:.82rem;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.25);animation:jmaSlideIn .2s ease-out}
 
-    /* プッシュ通知バナー（メルマガバナーの上に積む） */
-    #push-banner{display:none;position:fixed;bottom:6.5rem;left:1.25rem;right:1.25rem;z-index:9997;justify-content:center}
+    /* プッシュ通知バナー（メルマガバナーとは排他＝下に詰めて表示） */
+    #push-banner{display:none;position:fixed;bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px));left:1.25rem;right:1.25rem;z-index:9997;justify-content:center}
     .push-banner-card{max-width:480px;width:100%;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px var(--shadow);padding:1.1rem 1.25rem;display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
     .push-banner-text{flex:1;min-width:160px}
     .push-banner-title{font-size:.87rem;font-weight:700;margin-bottom:.2rem;color:var(--text-main)}
@@ -569,7 +569,7 @@
     }
 
     /* メールマガジン 登録バナー */
-    #newsletter-banner{display:none;position:fixed;bottom:1.25rem;left:1.25rem;right:1.25rem;z-index:9996;justify-content:center}
+    #newsletter-banner{display:none;position:fixed;bottom:calc(1.25rem + env(safe-area-inset-bottom, 0px));left:1.25rem;right:1.25rem;z-index:9996;justify-content:center}
     #newsletter-banner.show{display:flex}
     .newsletter-banner-card{max-width:460px;width:100%;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px var(--shadow);padding:1rem 1.15rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
     .newsletter-banner-icon{font-size:1.5rem;flex-shrink:0}
