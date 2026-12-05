@@ -3595,5 +3595,13 @@
   });
   </script>
   <script src="tsunami-widget.js"></script>
+<script>
+/* PWA: Service Worker 登録（インストール可能化・通知の受け皿） */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(function(){});
+  });
+}
+</script>
 </body>
 </html>
