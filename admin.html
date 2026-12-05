@@ -8004,6 +8004,31 @@ const EMOJI_MAP={"✅": "check", "📝": "draft", "❌": "close", "💾": "backu
       sp.style.setProperty('--ico','url("'+src+'")');
       return sp;
     }
+    var LABEL_ICONS=[
+      ['投稿者アカウント登録ページ','account'],['アンカツMAPを開く','map'],['記事フィードバック','feedback'],
+      ['サイト機能設定','settings'],['記事アナリティクス','analytics'],['メールマガジン','mailmagazine'],
+      ['プッシュ通知','push'],['サイトを開く','html'],['記事確認','review'],['記事一覧','article-list'],
+      ['新規記事作成','new-article'],['AI記事作成','ai-writing'],['お問い合わせ','contact'],['投稿申請','submission'],
+      ['情報提供','tip'],['投稿者アカウント','account'],['下書き','draft'],['連載・特集','series'],['執筆者紹介','author'],
+      ['地図スポット','pin'],['速報バー設定','breaking'],['定期配信','schedule'],['JSON入出力','json'],
+      ['AIアシスタント','ai-assistant'],['特設ページ','special'],['バックアップ','backup'],['ダッシュボード','dashboard'],
+      ['翻訳','translation'],['ログアウト','logout'],['メール','mailbox']
+    ].sort(function(a,b){return b[0].length-a[0].length;});
+    function setIcon(sp,name){ var src=EMOJI_ICONS[name]; if(src) sp.style.setProperty('--ico','url("'+src+'")'); }
+    function fixIcons(){
+      try{
+        var list=document.querySelectorAll('.emoji-ico');
+        for(var i=0;i<list.length;i++){
+          var sp=list[i], p=sp.parentElement; if(!p) continue;
+          var t=(p.textContent||'').replace(/\s+/g,' ').trim();
+          if(!t) continue;
+          for(var j=0;j<LABEL_ICONS.length;j++){
+            if(t.indexOf(LABEL_ICONS[j][0])===0){ setIcon(sp,LABEL_ICONS[j][1]); break; }
+          }
+        }
+      }catch(e){}
+    }
+
     function convert(node){
       try{
         if(!node || node.nodeType!==3) return;
@@ -8064,10 +8089,11 @@ const EMOJI_MAP={"✅": "check", "📝": "draft", "❌": "close", "💾": "backu
           }
         }catch(e){}
       };
-      var sweep=function(){ window.__sweep=(window.__sweep||0)+1; try{ walk(document.body); }catch(e){ window.__walkErr=String(e); } try{ cleanOptions(); }catch(e){} };
+      var sweep=function(){ window.__sweep=(window.__sweep||0)+1; try{ walk(document.body); }catch(e){ window.__walkErr=String(e); } try{ cleanOptions(); }catch(e){} try{ fixIcons(); }catch(e){} };
       setInterval(sweep, 700);
       document.addEventListener('click', function(){ setTimeout(sweep, 150); }, true);
       try{ cleanOptions(); }catch(e){}
+      try{ fixIcons(); }catch(e){}
       document.addEventListener('visibilitychange', function(){ if(!document.hidden) setTimeout(sweep, 100); });
     }
     if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
