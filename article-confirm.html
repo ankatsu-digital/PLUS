@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>記事のご確認 | アンカツ＋</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root{--bg:#faf9f6;--card:#fff;--text:#1a1a18;--muted:#6b6b5e;--light:#999990;--accent:#2d6a4f;--accent2:#52b788;--pale:#d8f3dc;--danger:#e63946;--rpale:#fde8ea;--warn-pale:#fff3cd;--border:#e0ddd4;--serif:'Noto Serif JP',serif;--sans:'Noto Sans JP',sans-serif;--r:8px}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.8;padding:2rem 1.1rem 4rem}
+    .wrap{max-width:760px;margin:0 auto}
+    .logo{font-family:var(--serif);font-size:1.3rem;font-weight:900;color:var(--accent);text-align:center;margin-bottom:1.5rem}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 4px 16px rgba(0,0,0,.07);padding:1.6rem;margin-bottom:1.2rem}
+    h1{font-family:var(--serif);font-size:1.2rem;font-weight:900;margin-bottom:.8rem}
+    h2{font-size:.95rem;font-weight:700;margin-bottom:.6rem;padding-left:.6rem;border-left:4px solid var(--accent)}
+    p.lead{font-size:.88rem;color:var(--muted);margin-bottom:1rem}
+    label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:.3rem}
+    input[type=text],input[type=email],input[type=date],textarea{width:100%;padding:.65rem .8rem;border:1.5px solid var(--border);border-radius:6px;font:inherit;font-size:.92rem;outline:none;background:#fff}
+    input:focus,textarea:focus,#body-ed:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--pale)}
+    .btn{display:inline-block;padding:.75rem 1.4rem;border-radius:6px;border:none;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;background:var(--accent);color:#fff}
+    .btn:hover{background:var(--accent2)}.btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn.sub{background:#f3f1ec;color:var(--text);border:1.5px solid var(--border)}
+    .box{border-radius:6px;padding:.8rem 1rem;font-size:.85rem;margin-bottom:1rem;line-height:1.8}
+    .box.ok{background:var(--pale);color:var(--accent)}.box.warn{background:var(--warn-pale);color:#856404}.box.err{background:var(--rpale);color:var(--danger)}
+    .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+    .tb{display:flex;gap:.25rem;flex-wrap:wrap;padding:.4rem;background:#f3f1ec;border:1.5px solid var(--border);border-bottom:none;border-radius:6px 6px 0 0}
+    .tb button{padding:.3rem .65rem;border:none;background:#fff;border-radius:4px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+    #body-ed{min-height:300px;border:1.5px solid var(--border);border-radius:0 0 6px 6px;padding:1rem;outline:none;font-size:.95rem;line-height:1.9;overflow-y:auto;max-height:70vh}
+    #body-ed img{max-width:100%;height:auto}#body-ed h2{border:none;padding:0;font-family:var(--serif);font-size:1.2rem;margin:1em 0 .4em}
+    .pref{display:flex;gap:.6rem;align-items:center;margin-bottom:.6rem;flex-wrap:wrap}
+    .pref b{width:4.5rem;font-size:.85rem}.pref input{flex:1;min-width:150px;max-width:220px}.pref span{font-size:.82rem;color:var(--accent);font-weight:700}
+    .thumb{width:100%;max-height:260px;object-fit:cover;border-radius:6px;margin-bottom:1rem}
+    .hint{font-size:.76rem;color:var(--light);margin-top:.3rem}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">アンカツ＋</div>
+
+  <!-- ① ワンタイムパスコード -->
+  <div class="card" id="step-auth">
+    <h1>記事のご確認</h1>
+    <div id="auth-msg"></div>
+    <div id="auth-1">
+      <p class="lead">ご本人確認のため、ご依頼メールを受け取ったメールアドレスを入力してください。ワンタイムパスコード（30分有効）をお送りします。</p>
+      <label>メールアドレス</label>
+      <input type="email" id="a-email" autocomplete="email" />
+      <div style="margin-top:1rem"><button class="btn" id="a-send" onclick="sendCode()">パスコードを送る</button></div>
+    </div>
+    <div id="auth-2" class="hidden">
+      <p class="lead">メールに届いた6桁のパスコードを入力してください。届かない場合は、迷惑メールフォルダもご確認ください。</p>
+      <label>パスコード（6桁）</label>
+      <input type="text" id="a-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="max-width:200px;font-size:1.3rem;letter-spacing:.35em;text-align:center" />
+      <div class="row" style="margin-top:1rem"><button class="btn" id="a-verify" onclick="verifyCode()">確認する</button>
+        <button class="btn sub" onclick="sendCode()">再送する</button></div>
+    </div>
+  </div>
+
+  <!-- ② 編集 -->
+  <div id="step-edit" class="hidden">
+    <div class="card">
+      <h1 id="e-heading">記事の内容</h1>
+      <div id="e-status"></div>
+      <img id="e-thumb" class="thumb hidden" alt="" />
+      <label>タイトル</label>
+      <input type="text" id="e-title" maxlength="150" />
+      <div style="margin-top:1rem">
+        <label>本文（そのまま書き直したり、追記したりできます）</label>
+        <div class="tb">
+          <button type="button" onclick="cmd('bold')">太字</button>
+          <button type="button" onclick="cmd('formatBlock','h2')">見出し</button>
+          <button type="button" onclick="cmd('formatBlock','p')">本文</button>
+          <button type="button" onclick="cmd('insertUnorderedList')">箇条書き</button>
+          <button type="button" onclick="addLink()">リンク</button>
+          <button type="button" onclick="cmd('undo')">元に戻す</button>
+        </div>
+        <div id="body-ed" contenteditable="true"></div>
+      </div>
+      <div style="margin-top:1rem">
+        <label>編集部へのメモ（任意）</label>
+        <textarea id="e-memo" rows="3" placeholder="修正した箇所や、お伝えしたいことがあれば"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>掲載希望日（第3希望まで）</h2>
+      <p class="lead" id="d-lead"></p>
+      <div class="pref"><b>第1希望</b><input type="date" id="d1" onchange="snap(1)" /><span id="s1"></span></div>
+      <div class="pref"><b>第2希望</b><input type="date" id="d2" onchange="snap(2)" /><span id="s2"></span></div>
+      <div class="pref"><b>第3希望</b><input type="date" id="d3" onchange="snap(3)" /><span id="s3"></span></div>
+      <label style="display:flex;gap:.5rem;align-items:center;margin-top:.8rem;font-size:.88rem;color:var(--text);cursor:pointer">
+        <input type="checkbox" id="d-first" style="width:18px;height:18px;accent-color:var(--accent)" onchange="toggleFirst()" /> 第一希望日でないと困ります</label>
+      <div id="d-reason-wrap" class="hidden" style="margin-top:.6rem">
+        <label>理由（例：イベントの告知で、この日でないと間に合わない）</label>
+        <textarea id="d-reason" rows="2"></textarea>
+      </div>
+      <p class="hint">掲載日は、他の記事との兼ね合いも見て、編集部が決めます。「第一希望日でないと困る」にチェックがある記事は、優先的に調整します。</p>
+    </div>
+
+    <div class="card" id="actions">
+      <div class="row">
+        <button class="btn sub" onclick="save(false)">一時保存</button>
+        <button class="btn" id="b-submit" onclick="save(true)">この内容で提出する</button>
+      </div>
+      <p class="hint">提出後も、編集部が確認するまでは、同じリンクから修正して出し直せます。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ← メール用GAS（新規に作ったGAS）のウェブアプリURL（…/exec）に書き換えてください */
+var GAS_URL = 'https://script.google.com/macros/s/ここにメール用GASのID/exec';
+
+var rid = new URLSearchParams(location.search).get('r') || '';
+var session = '', meta = { weekdays: [1, 3, 5], minDate: '' };
+var WD = '日月火水木金土';
+
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function $(id) { return document.getElementById(id); }
+function msg(id, cls, t) { $(id).innerHTML = t ? '<div class="box ' + cls + '">' + esc(t) + '</div>' : ''; }
+
+async function call(p) {
+  var r = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ id: rid, session: session }, p)) });
+  var j; try { j = await r.json(); } catch (e) { throw new Error('サーバーに接続できませんでした。時間をおいてお試しください'); }
+  if (!j.ok) throw new Error(j.error || '失敗しました');
+  return j;
+}
+
+if (!rid) { $('auth-1').classList.add('hidden'); msg('auth-msg', 'err', 'リンクが正しくありません。メールに記載のリンクを、もう一度お開きください。'); }
+
+async function sendCode() {
+  var email = $('a-email').value.trim();
+  if (!email) { alert('メールアドレスを入力してください'); return; }
+  $('a-send').disabled = true;
+  try {
+    await call({ type: 'review_otp_send', email: email });
+    $('auth-1').classList.add('hidden'); $('auth-2').classList.remove('hidden');
+    msg('auth-msg', 'ok', 'ご依頼のメールアドレスと一致した場合、パスコードを送信しました。30分以内に入力してください。');
+    $('a-code').focus();
+  } catch (e) { msg('auth-msg', 'err', e.message); }
+  $('a-send').disabled = false;
+}
+
+async function verifyCode() {
+  $('a-verify').disabled = true;
+  try {
+    var r = await call({ type: 'review_otp_verify', code: $('a-code').value });
+    session = r.session;
+    await load();
+  } catch (e) { msg('auth-msg', 'err', e.message); }
+  $('a-verify').disabled = false;
+}
+
+function setBody(html) { $('body-ed').innerHTML = html || ''; }
+function cmd(c, v) { document.execCommand(c, false, v || null); $('body-ed').focus(); }
+function addLink() { var u = prompt('リンク先のURL（https://…）', 'https://'); if (u && /^https?:\/\//.test(u)) cmd('createLink', u); }
+
+function ymdAdd(ymd, n) { var d = new Date(ymd + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function jp(ymd) { var d = new Date(ymd + 'T00:00:00'); return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + WD.charAt(d.getDay()) + '）'; }
+function snapYmd(ymd) {
+  var k = ymd < meta.minDate ? meta.minDate : ymd;
+  for (var i = 0; i < 14; i++) { if (meta.weekdays.indexOf(new Date(k + 'T00:00:00').getDay()) >= 0) return k; k = ymdAdd(k, 1); }
+  return k;
+}
+function snap(n) {
+  var el = $('d' + n), v = el.value, s = $('s' + n);
+  if (!v) { s.textContent = ''; return; }
+  var k = snapYmd(v);
+  el.value = k;
+  s.textContent = (k !== v ? '掲載日に合わせました → ' : '') + jp(k);
+}
+function toggleFirst() { $('d-reason-wrap').classList.toggle('hidden', !$('d-first').checked); }
+
+async function load() {
+  var r = await call({ type: 'review_get' });
+  meta = { weekdays: r.weekdays, minDate: r.minDate };
+  $('step-auth').classList.add('hidden'); $('step-edit').classList.remove('hidden');
+  var src = r.edited || r.snapshot;
+  $('e-heading').textContent = (r.company ? r.company + ' 様　' : '') + '記事のご確認';
+  $('e-title').value = src.title || '';
+  setBody(src.body);
+  $('e-memo').value = (r.edited && r.edited.memo) || '';
+  if (r.snapshot.thumbnail) { $('e-thumb').src = r.snapshot.thumbnail; $('e-thumb').classList.remove('hidden'); }
+  var wds = r.weekdays.map(function (n) { return WD.charAt(n); }).join('・');
+  $('d-lead').textContent = '掲載日は毎週 ' + wds + ' です。本日から1週間後（' + jp(r.minDate) + '）以降で選べます。それ以外の曜日を選ぶと、次の掲載日に自動で合わせます（例：火曜 → 次の水曜）。';
+  ['d1', 'd2', 'd3'].forEach(function (id) { $(id).min = r.minDate; });
+  var ds = (r.prefs && r.prefs.dates) || [];
+  [1, 2, 3].forEach(function (n) { $('d' + n).value = ds[n - 1] || ''; snap(n); });
+  $('d-first').checked = !!(r.prefs && r.prefs.firstRequired); $('d-reason').value = (r.prefs && r.prefs.reason) || ''; toggleFirst();
+
+  var st = { requested: ['warn', 'ご確認をお願いいたします。'], submitted: ['ok', '提出済みです。編集部の確認をお待ちください（修正して出し直すこともできます）。'],
+             returned: ['warn', '編集部から修正のお願いがあります。ご確認のうえ、出し直してください。'],
+             approved: ['ok', '編集部が確認済みです。掲載日が決まり次第、メールでお知らせします。'],
+             scheduled: ['ok', '掲載日が決まりました：' + (r.slotDate ? jp(r.slotDate) : '')],
+             published: ['ok', '掲載済みです。ありがとうございました。'], cancelled: ['err', 'この確認依頼は取り消されました。'] }[r.status] || ['warn', ''];
+  msg('e-status', st[0], st[1]);
+  if (!r.editable) {
+    $('actions').classList.add('hidden');
+    document.querySelectorAll('#step-edit input,#step-edit textarea').forEach(function (x) { x.disabled = true; });
+    $('body-ed').contentEditable = 'false';
+  }
+}
+
+async function save(submit) {
+  var title = $('e-title').value.trim();
+  if (!title) { alert('タイトルを入力してください'); return; }
+  var dates = [$('d1').value, $('d2').value, $('d3').value].filter(Boolean);
+  if (submit && !dates.length) { alert('希望掲載日を1つ以上選んでください'); return; }
+  if (submit && !confirm('この内容で提出します。よろしいですか？')) return;
+  $('b-submit').disabled = true;
+  try {
+    var r = await call({ type: submit ? 'review_submit' : 'review_save', title: title, body: $('body-ed').innerHTML, memo: $('e-memo').value,
+      dates: dates, firstRequired: $('d-first').checked, reason: $('d-reason').value });
+    if (submit) { msg('e-status', 'ok', '提出しました。ありがとうございます。編集部で確認し、掲載日が決まりましたらメールでお知らせします。'); window.scrollTo(0, 0); }
+    else { msg('e-status', 'ok', '一時保存しました。'); }
+  } catch (e) { msg('e-status', 'err', e.message); window.scrollTo(0, 0); }
+  $('b-submit').disabled = false;
+}
+</script>
+</body>
+</html>
