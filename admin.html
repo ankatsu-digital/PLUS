@@ -422,6 +422,46 @@
   #v-articles .sbox input{width:100%}
   #art-tabs{padding:.5rem .7rem .6rem;border-bottom:0}
   #art-tabs .btn{font-size:.74rem;padding:.35rem .6rem}
+
+  /* ホーム（スマホ） */
+  #today-board{display:none!important}
+  .stats{display:none!important}
+  .mb-hello{padding:.2rem .15rem .7rem}
+  .mb-hello b{display:block;font-family:var(--serif);font-size:1.15rem;font-weight:700}
+  .mb-hello span{font-size:.72rem;color:var(--muted)}
+  .mb-big{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;padding:.95rem;
+    border:0;border-radius:14px;background:var(--green);color:#fff;font-size:1rem;font-weight:700;font-family:var(--sans);
+    box-shadow:0 4px 12px rgba(45,106,79,.22);margin-bottom:.6rem}
+  .mb-big .mb-ico{width:1.3rem;height:1.3rem}
+  .mb-quick2{display:flex;gap:.55rem;margin-bottom:.9rem}
+  .mb-quick2 button{flex:1;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.7rem .5rem;
+    border:1px solid var(--border);border-radius:12px;background:#fff;font-size:.82rem;font-weight:700;color:var(--text);font-family:var(--sans)}
+  .mb-quick2 .mb-ico{color:var(--green)}
+  .mb-nums{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem}
+  .mb-num{background:#fff;border:1px solid var(--border);border-radius:12px;padding:.6rem .75rem;
+    display:flex;align-items:center;justify-content:space-between}
+  .mb-num span{font-size:.72rem;color:var(--muted);font-weight:600}
+  .mb-num b{font-size:1.25rem;color:var(--green);font-weight:700}
+  .mb-sec-h{font-size:.78rem;font-weight:700;color:var(--muted);margin:.2rem 0 .45rem .15rem}
+  .mb-recent-row{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--border);
+    border-radius:11px;padding:.6rem .7rem;margin-bottom:.45rem;font-family:var(--sans)}
+  .mb-recent-t{font-size:.84rem;font-weight:700;line-height:1.35;margin-bottom:.2rem;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mb-recent-m{font-size:.66rem;color:var(--muted);display:flex;align-items:center;gap:.4rem}
+  .mb-more-link{display:block;width:100%;text-align:center;background:none;border:0;color:var(--green);
+    font-size:.78rem;font-weight:700;padding:.5rem;margin-bottom:.3rem}
+  /* 配信カレンダー（スマホ） */
+  #v-delivery .dlv-layout{display:none!important}
+  #v-delivery .dlv-nav{display:none!important}
+  #mb-dlv{padding-top:.2rem}
+  .mb-stock-h{display:flex;align-items:center;gap:.4rem;font-size:.86rem;font-weight:700;margin:1rem 0 .5rem}
+  .mb-stock-h span{background:var(--bg);color:var(--muted);font-size:.66rem;border-radius:999px;padding:.1rem .45rem}
+  .mb-stock-row{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;background:#fff;
+    border:1px solid var(--border);border-radius:11px;padding:.6rem .7rem;margin-bottom:.4rem;font-family:var(--sans)}
+  .mb-stock-kind{flex:0 0 auto;font-size:.6rem;font-weight:700;background:var(--gpale);color:var(--green);border-radius:999px;padding:.12rem .4rem}
+  .mb-stock-kind.res{background:#fff4d6;color:#8a6100}
+  .mb-stock-t{font-size:.8rem;font-weight:600;line-height:1.3;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   /* スマホ用 記事カード */
   #art-cards{padding:.7rem .7rem 1rem}
   .mb-card{display:block;background:#fff;border:1px solid var(--border);
@@ -1392,6 +1432,7 @@
           <h3>📅 定期配信カレンダー</h3>
           <div id="dlv-warn"></div>
           <div class="dlv-nav"><button class="btn btn-o btn-sm" onclick="dlvMove(-1)">‹ 前月</button><b id="dlv-month"></b><button class="btn btn-o btn-sm" onclick="dlvMove(1)">次月 ›</button></div>
+          <div id="mb-dlv" class="mb-only"></div>
           <div class="dlv-layout">
             <div class="dlv-grid" id="dlv-grid"></div>
             <div class="dlv-side">
@@ -8386,6 +8427,7 @@ function mbSync(view){
     tabs[i].classList.toggle('on',on);
   }
   if(view==='dashboard') mbRenderDash();
+  if(view==='delivery') mbRenderDlv();
 }
 
 /* ---- 記事カード ---- */
@@ -8441,22 +8483,61 @@ function mbCards(){
   }).join('');
 }
 
-/* ---- ダッシュボード（カレンダー） ---- */
-var mbMonth=null, mbSel=null;
-function mbMoveMonth(n){ mbMonth.setMonth(mbMonth.getMonth()+n); if(mbMonth.getDate()!==1) mbMonth.setDate(1); mbRenderDash(); }
-function mbPickDay(k){ mbSel=k; mbRenderDash(); }
+/* ---- ホーム ---- */
 function mbRenderDash(){
   var box=document.getElementById('mb-dash'); if(!box) return;
   var now=new Date();
-  if(!mbMonth) mbMonth=new Date(now.getFullYear(),now.getMonth(),1);
-  if(!mbSel) mbSel=dKey(now);
-  var y=mbMonth.getFullYear(), m=mbMonth.getMonth();
+  var wd=DLV_WD[now.getDay()];
+  var drafts=0; try{ drafts=getDrafts().length; }catch(e){}
+  var nSched=articles.filter(function(a){ return isArticleScheduled(a); }).length;
+  var nStock=articles.filter(function(a){ return a.deliveryMode==='stock'||a.deliveryMode==='reserve'; }).length;
+  var recent=articles.slice().sort(function(a,b){ return new Date(b.createdAt&&b.createdAt.toDate?b.createdAt.toDate():b.createdAt||0)-new Date(a.createdAt&&a.createdAt.toDate?a.createdAt.toDate():a.createdAt||0); }).slice(0,3);
+  var h='<div class="mb-hello"><b>'+(now.getMonth()+1)+'月'+now.getDate()+'日（'+wd+'）</b><span>アンカツ＋ 管理画面</span></div>';
+  h+='<button class="mb-big" onclick="goNew()"><i class="mb-ico" data-mi="plus"></i><span>新規記事を書く</span></button>';
+  h+='<div class="mb-quick2">'
+    +'<button onclick="goView(\'articles\')"><i class="mb-ico" data-mi="article-list"></i>記事一覧</button>'
+    +'<button onclick="goView(\'aiwriter\')"><i class="mb-ico" data-mi="sparkle"></i>AIで作成</button>'
+   +'</div>';
+  h+='<div class="mb-nums">'
+    +'<div class="mb-num" onclick="goView(\'articles\')"><span>記事</span><b>'+articles.length+'</b></div>'
+    +'<div class="mb-num"><span>予約</span><b>'+nSched+'</b></div>'
+    +'<div class="mb-num"><span>ストック</span><b>'+nStock+'</b></div>'
+    +'<div class="mb-num" onclick="goView(\'drafts\')"><span>下書き</span><b>'+drafts+'</b></div>'
+   +'</div>';
+  h+='<div class="mb-sec-h">最近の記事</div>';
+  if(recent.length){
+    h+=recent.map(function(a){
+      var st='公開中', cls='';
+      if(a.unlisted){ st='限定公開'; cls='limit'; }
+      else if(isArticleScheduled(a)){ st='予約中'; cls='warn'; }
+      else if(a.deliveryMode==='stock'){ st='ストック'; cls='draft'; }
+      else if(a.deliveryMode==='reserve'){ st='予備'; cls='draft'; }
+      return '<button class="mb-recent-row" onclick="startEdit(\''+a.id+'\')">'
+        +'<div class="mb-recent-t">'+a.title+'</div>'
+        +'<div class="mb-recent-m">'+fmtDate(a.createdAt)+'<span class="mb-st '+cls+'">'+st+'</span></div>'
+        +'</button>';
+    }).join('');
+  } else { h+='<div class="etbl" style="padding:1.2rem">まだ記事がありません</div>'; }
+  h+='<button class="mb-more-link" onclick="goView(\'articles\')">すべて見る →</button>';
+  box.innerHTML=h;
+  paintIcons(box);
+}
+
+/* ---- 配信カレンダー（スマホ） ---- */
+var mbDlvMonth=null, mbDlvSel=null;
+function mbDlvMove(n){ mbDlvMonth.setMonth(mbDlvMonth.getMonth()+n); if(mbDlvMonth.getDate()!==1) mbDlvMonth.setDate(1); mbRenderDlv(); }
+function mbDlvPickDay(k){ mbDlvSel=k; mbRenderDlv(); }
+function mbRenderDlv(){
+  var box=document.getElementById('mb-dlv'); if(!box) return;
+  var now=new Date();
+  if(!mbDlvMonth) mbDlvMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  if(!mbDlvSel) mbDlvSel=dKey(now);
+  var y=mbDlvMonth.getFullYear(), m=mbDlvMonth.getMonth();
   var days=new Date(y,m+1,0).getDate(), first=new Date(y,m,1);
   var off=(first.getDay()+6)%7;
   var WD=['月','火','水','木','金','土','日'];
-  var h='<div class="panel"><div style="padding:.75rem .75rem .6rem">'
-    +'<div class="mb-cal-head"><button class="mb-cal-nav" onclick="mbMoveMonth(-1)">‹</button>'
-    +'<div class="mb-cal-title">'+y+'年'+(m+1)+'月</div><button class="mb-cal-nav" onclick="mbMoveMonth(1)">›</button></div>'
+  var h='<div class="mb-cal-head"><button class="mb-cal-nav" onclick="mbDlvMove(-1)">‹</button>'
+    +'<div class="mb-cal-title">'+y+'年'+(m+1)+'月</div><button class="mb-cal-nav" onclick="mbDlvMove(1)">›</button></div>'
     +'<div class="mb-cal-grid">';
   for(var w=0;w<7;w++) h+='<div class="mb-cal-dow">'+WD[w]+'</div>';
   for(var p=0;p<off;p++) h+='<div></div>';
@@ -8466,22 +8547,25 @@ function mbRenderDash(){
     if(!r.active) cls+=' off';
     else if(list.length||plans.length) mark=plans.length>list.length?'<span class="mb-dot o"></span>':'<span class="mb-dot g"></span>';
     else mark='<span class="mb-dot n"></span>';
-    if(key===mbSel) cls+=' sel';
-    h+='<button class="'+cls+'" onclick="mbPickDay(\''+key+'\')"><b>'+d+'</b>'+mark+'</button>';
+    if(key===mbDlvSel) cls+=' sel';
+    h+='<button class="'+cls+'" onclick="mbDlvPickDay(\''+key+'\')"><b>'+d+'</b>'+mark+'</button>';
   }
   h+='</div><div class="mb-legend"><span><i style="background:var(--green2)"></i>配信あり</span>'
     +'<span><i style="background:#e9a13b"></i>予備あり</span>'
-    +'<span><i style="background:#d5d4c9;border-radius:0;height:2px"></i>空き</span></div></div></div>';
-  h+=mbDayPanel();
+    +'<span><i style="background:#d5d4c9;border-radius:0;height:2px"></i>空き</span></div>';
+  h+=mbDayPanel(mbDlvSel);
   var stock=articles.filter(function(a){ return a.deliveryMode==='stock'||a.deliveryMode==='reserve'; });
-  h+='<div style="padding:.4rem .2rem 0"><div class="mb-stock-h"><i class="mb-ico" data-mi="clipboard"></i>ストック・予備</div><div class="mb-chips">'
-    +(stock.length?stock.slice(0,12).map(function(a){ return '<span class="mb-chip">'+a.title+'</span>'; }).join(''):'<span class="mb-chip" style="background:#f4f3ee;border-color:#e6e5dd;color:#9a9a8c">なし</span>')
-    +'</div></div>';
+  h+='<div class="mb-stock-h"><i class="mb-ico" data-mi="clipboard"></i>ストック・予備<span>'+stock.length+'</span></div>';
+  h+=stock.length?stock.map(function(a){
+      return '<button class="mb-stock-row" onclick="mbAssign(\''+a.id+'\',\''+mbDlvSel+'\')">'
+        +'<span class="mb-stock-kind '+(a.deliveryMode==='reserve'?'res':'')+'">'+(a.deliveryMode==='reserve'?'予備':'ストック')+'</span>'
+        +'<span class="mb-stock-t">'+escapeHtml(a.title)+'</span></button>';
+    }).join(''):'<div class="etbl" style="padding:1rem">ストック・予備の記事はありません</div>';
   box.innerHTML=h;
   paintIcons(box);
 }
-function mbDayPanel(){
-  var key=mbSel, r=resolveDay(key), list=dlvSlotsOf(key), plans=dlvPlansOf(key);
+function mbDayPanel(key){
+  var r=resolveDay(key), list=dlvSlotsOf(key), plans=dlvPlansOf(key);
   var d=new Date(key+'T00:00:00');
   var lbl=(d.getMonth()+1)+'月'+d.getDate()+'日（'+DLV_WD[d.getDay()]+'）';
   var h='<div class="mb-daypanel"><h4><i class="mb-ico" data-mi="schedule"></i>'+lbl+' の配信枠</h4>';
@@ -8491,12 +8575,12 @@ function mbDayPanel(){
     for(var n=0;n<Math.max(r.perDay,list.length);n++){
       var a=list[n], pl=plans[n-list.length];
       if(a){
-        h+='<div class="mb-slot" onclick="goView(\'delivery\')"><div class="mb-slot-h"><span class="mb-slot-t">枠'+(n+1)+'</span>'
+        h+='<div class="mb-slot" onclick="mbSlotTap(\''+key+'\',\''+a.id+'\')"><div class="mb-slot-h"><span class="mb-slot-t">枠'+(n+1)+'</span>'
           +'<span class="mb-slot-s">'+(a.autoFilled?'自動配置':'配信予定')+'</span></div>'
           +'<div class="mb-slot-b">'+escapeHtml(a.title)+'</div>'
-          +'<div class="mb-slot-m">'+r.time+' 配信予定</div></div>';
+          +'<div class="mb-slot-m">'+r.time+' 配信予定 ・ タップで外す</div></div>';
       }else if(pl){
-        h+='<div class="mb-slot" onclick="goView(\'delivery\')"><div class="mb-slot-h"><span class="mb-slot-t">枠'+(n+1)+'</span><span class="mb-slot-s" style="color:var(--warn)">仮</span></div>'
+        h+='<div class="mb-slot" onclick="mbPickArticle(\''+key+'\')"><div class="mb-slot-h"><span class="mb-slot-t">枠'+(n+1)+'</span><span class="mb-slot-s" style="color:var(--warn)">仮</span></div>'
           +'<div class="mb-slot-b">'+escapeHtml(pl.text)+'</div></div>';
       }else{
         h+='<button class="mb-slot empty" onclick="mbPickArticle(\''+key+'\')">＋ 記事を選ぶ<small>タップして枠を埋める</small></button>';
@@ -8504,6 +8588,12 @@ function mbDayPanel(){
     }
   }
   return h+'</div>';
+}
+function mbSlotTap(key,id){
+  var a=articles.find(function(x){ return x.id===id; });
+  if(!a) return;
+  if(!confirm('「'+a.title+'」を枠から外してストックに戻しますか？')) return;
+  dlvUnassign(id).then(function(){ return loadArticles(); }).then(function(){ mbRenderDlv(); }).catch(function(e){ toast('外せませんでした: '+e.message,'error'); });
 }
 
 /* ---- 記事えらび ---- */
@@ -8526,14 +8616,15 @@ async function mbAssign(id,key){
   try{
     await dlvAssign(id,key);
     await loadArticles();
+    try{ mbRenderDlv(); }catch(e){}
     if(typeof renderTodayBoard==='function') renderTodayBoard();
-    mbRenderDash();
   }catch(e){ toast('配置できませんでした: '+e.message,'error'); }
 }
 
 /* ---- 初期化 ---- */
 function wire(){
   buildMenu();
+  try{ var dl=document.getElementById('dash-list'); if(dl){ var pn=dl.closest('.panel'); if(pn) pn.classList.add('mb-hide'); } }catch(e){}
   var tabs=document.querySelectorAll('.mb-tab');
   for(var i=0;i<tabs.length;i++){
     tabs[i].addEventListener('click',function(){
@@ -8558,6 +8649,7 @@ function wire(){
   setInterval(authVis,1500);
   // renderArticles / renderDash を包む
   if(typeof renderArticles==='function'){ var ra=renderArticles; renderArticles=function(){ var r=ra.apply(null,arguments); try{ mbCards(); }catch(e){} return r; }; }
+  if(typeof renderDelivery==='function'){ var _rdl=renderDelivery; renderDelivery=function(){ var r=_rdl.apply(null,arguments); try{ mbRenderDlv(); }catch(e){} return r; }; }
   if(typeof renderDash==='function'){ var rd=renderDash; renderDash=function(){ var r=rd.apply(null,arguments); try{ mbRenderDash(); }catch(e){} return r; }; }
   if(typeof goView==='function' && !window.__mbGo){ window.__mbGo=1; var gv=goView; goView=function(k){ try{ mbSync(k); }catch(e){} return gv.apply(null,arguments); }; }
   // 検索欄
@@ -8566,6 +8658,7 @@ function wire(){
   setTimeout(paintIcons,800);
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',wire); else wire();
+window.mbRenderDlv=mbRenderDlv; window.mbDlvMove=mbDlvMove; window.mbDlvPickDay=mbDlvPickDay; window.mbSlotTap=mbSlotTap;
 window.mbOpenSheet=mbOpenSheet; window.mbCloseSheet=mbCloseSheet; window.mbMoveMonth=mbMoveMonth;
 window.mbPickDay=mbPickDay; window.mbPickArticle=mbPickArticle; window.mbPickClose=mbPickClose;
 window.mbAssign=mbAssign; window.mbToggleActs=mbToggleActs; window.mbRenderDash=mbRenderDash;
