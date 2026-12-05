@@ -22,288 +22,6 @@
                     }>
                  }>
 -->
-
-<div id="awaji-weather-banner">
-  <button id="awaji-weather-banner-toggle" type="button">
-    <span id="awaji-weather-banner-text">淡路島 警報発表中</span>
-    <span class="awaji-weather-banner-hint">タップで詳細</span>
-  </button>
-</div>
-
-<div id="awaji-weather-popup-overlay">
-  <div id="awaji-weather-popup" role="dialog" aria-modal="true" aria-labelledby="awaji-weather-popup-title">
-    <div id="awaji-weather-popup-header">
-      <span id="awaji-weather-popup-title">淡路島 気象警報・注意報 詳細</span>
-      <button id="awaji-weather-popup-close" type="button" aria-label="閉じる">×</button>
-    </div>
-    <div id="awaji-weather-popup-body">
-      <div id="awaji-weather-popup-timestamps"></div>
-      <div id="awaji-weather-popup-cities"></div>
-    </div>
-  </div>
-</div>
-
-<style>
-  #awaji-weather-banner {
-    display: none;
-    position: sticky;
-    top: 0;
-    z-index: 9999;
-    width: 100%;
-    background: var(--danger, #e63946);
-    color: #fff;
-    font-family: var(--sans, 'Noto Sans JP', sans-serif);
-  }
-
-  #awaji-weather-banner-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: .5rem;
-    width: 100%;
-    box-sizing: border-box;
-    padding: .7rem 1rem;
-    background: none;
-    border: none;
-    color: inherit;
-    font: inherit;
-    font-weight: 700;
-    font-size: .88rem;
-    letter-spacing: .02em;
-    cursor: pointer;
-  }
-
-  .awaji-weather-banner-hint {
-    font-size: .74rem;
-    font-weight: 400;
-    opacity: .85;
-    border: 1px solid rgba(255, 255, 255, .6);
-    border-radius: 999px;
-    padding: .1rem .55rem;
-    white-space: nowrap;
-  }
-
-  /* ===== ポップアップ（モーダル） ===== */
-  #awaji-weather-popup-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 10000;
-    background: rgba(0, 0, 0, .5);
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-  }
-
-  #awaji-weather-popup-overlay.is-open {
-    display: flex;
-  }
-
-  #awaji-weather-popup {
-    width: 100%;
-    max-width: 420px;
-    max-height: 85vh;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-card, #fff);
-    color: var(--text-main, #1a1a18);
-    border-radius: var(--radius, 10px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
-    font-family: var(--sans, 'Noto Sans JP', sans-serif);
-    overflow: hidden;
-  }
-
-  #awaji-weather-popup-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    padding: 1.1rem 1.25rem;
-    background: #262626;
-    color: #fff;
-    font-weight: 700;
-    font-size: 1.05rem;
-    flex: 0 0 auto;
-  }
-
-  #awaji-weather-popup-close {
-    background: none;
-    border: none;
-    color: inherit;
-    font-size: 1.5rem;
-    line-height: 1;
-    cursor: pointer;
-    padding: 0 .2rem;
-  }
-
-  #awaji-weather-popup-body {
-    padding: 1rem 1.25rem 1.4rem;
-    overflow-y: auto;
-  }
-
-  #awaji-weather-popup-timestamps {
-    text-align: right;
-    font-size: .78rem;
-    color: var(--text-light, #999990);
-    margin-bottom: 1rem;
-  }
-
-  .awaji-weather-city-block {
-    margin-bottom: 1.4rem;
-  }
-
-  .awaji-weather-city-heading {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text-main, #1a1a18);
-    margin-bottom: .6rem;
-    padding-left: .6rem;
-    border-left: 4px solid #3b82f6;
-  }
-
-  .awaji-weather-item-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-    padding: .75rem 1rem;
-    border-radius: 6px;
-    margin-bottom: .55rem;
-    color: #fff;
-    font-weight: 700;
-    font-size: .92rem;
-  }
-
-  .awaji-weather-item-row:last-child {
-    margin-bottom: 0;
-  }
-
-  .awaji-weather-item-row.level-warning {
-    background: #cc3333; /* 警報・危険警報・特別警報 */
-  }
-
-  .awaji-weather-item-row.level-advisory {
-    background: #f0ad2e; /* 注意報 */
-    color: #3a2a00;
-  }
-
-  .awaji-weather-item-row .status-badge {
-    flex: 0 0 auto;
-    background: rgba(255, 255, 255, .85);
-    color: #262626;
-    font-size: .78rem;
-    font-weight: 700;
-    padding: .2rem .6rem;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-
-  .awaji-weather-city-empty {
-    font-size: .85rem;
-    color: var(--text-muted, #6b6b5e);
-    padding: .4rem 0;
-  }
-</style>
-
-<script type="module">
-  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey:            "AIzaSyC4HUWd4c5_fdgA-k34i1uthozfqYcRn9A",
-    authDomain:        "ankatsu-d4816.firebaseapp.com",
-    projectId:         "ankatsu-d4816",
-    storageBucket:     "ankatsu-d4816.firebasestorage.app",
-    messagingSenderId: "1005813876395",
-    appId:             "1:1005813876395:web:29153748d2a99c6584d9ee",
-    measurementId:     "G-TJWJXQZSBL"
-  };
-
-  // 確認ページなど、同じページ内で既にinitializeApp済みの場合はそれを再利用する
-  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  const db  = getFirestore(app);
-
-  const bannerEl     = document.getElementById('awaji-weather-banner');
-  const toggleEl      = document.getElementById('awaji-weather-banner-toggle');
-  const textEl        = document.getElementById('awaji-weather-banner-text');
-  const overlayEl      = document.getElementById('awaji-weather-popup-overlay');
-  const closeEl        = document.getElementById('awaji-weather-popup-close');
-  const timestampsEl  = document.getElementById('awaji-weather-popup-timestamps');
-  const citiesEl       = document.getElementById('awaji-weather-popup-cities');
-
-  function openPopup() { overlayEl.classList.add('is-open'); }
-  function closePopup() { overlayEl.classList.remove('is-open'); }
-
-  toggleEl.addEventListener('click', openPopup);
-  closeEl.addEventListener('click', closePopup);
-  overlayEl.addEventListener('click', (e) => {
-    if (e.target === overlayEl) closePopup(); // 背景タップでも閉じる
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closePopup();
-  });
-
-  function formatDateTime(iso) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (isNaN(d)) return '';
-    return d.toLocaleString('ja-JP', {
-      year: 'numeric', month: 'numeric', day: 'numeric',
-      hour: 'numeric', minute: '2-digit', second: '2-digit'
-    });
-  }
-
-  function formatTime(iso) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (isNaN(d)) return '';
-    return d.toLocaleTimeString('ja-JP', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-  }
-
-  onSnapshot(doc(db, 'settings', 'weatherBanner'), (snap) => {
-    const data = snap.exists() ? snap.data() : {};
-    const isActive = !!data.active;
-
-    bannerEl.style.display = isActive ? 'block' : 'none';
-    if (!isActive) {
-      closePopup(); // 解除されたらポップアップも自動で閉じる
-      return;
-    }
-
-    if (data.message) textEl.textContent = data.message;
-
-    // 発表時刻・最終更新
-    const issuedText = data.issuedAt ? `発表時刻: ${formatDateTime(data.issuedAt)}` : '';
-    const updatedText = data.updatedAt ? `最終更新: ${formatTime(data.updatedAt)}` : '';
-    timestampsEl.textContent = [issuedText, updatedText].filter(Boolean).join('　｜　');
-
-    // 市ごとのブロック
-    const details = Array.isArray(data.details) ? data.details : [];
-    citiesEl.innerHTML = details.map((city) => {
-      const items = Array.isArray(city.items) ? city.items : [];
-      const rows = items.length > 0
-        ? items.map((item) => `
-            <div class="awaji-weather-item-row ${item.level >= 3 ? 'level-warning' : 'level-advisory'}">
-              <span>${item.name}</span>
-              <span class="status-badge">${item.status}</span>
-            </div>
-          `).join('')
-        : `<div class="awaji-weather-city-empty">警報・注意報なし</div>`;
-
-      return `
-        <div class="awaji-weather-city-block">
-          <div class="awaji-weather-city-heading">${city.name}</div>
-          ${rows}
-        </div>
-      `;
-    }).join('');
-  }, (err) => {
-    console.error('weatherBanner の監視に失敗しました:', err);
-  });
-</script>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
@@ -935,6 +653,288 @@
   </style>
 </head>
 <body>
+<div id="awaji-weather-banner">
+  <button id="awaji-weather-banner-toggle" type="button">
+    <span id="awaji-weather-banner-text">淡路島 警報発表中</span>
+    <span class="awaji-weather-banner-hint">タップで詳細</span>
+  </button>
+</div>
+
+<div id="awaji-weather-popup-overlay">
+  <div id="awaji-weather-popup" role="dialog" aria-modal="true" aria-labelledby="awaji-weather-popup-title">
+    <div id="awaji-weather-popup-header">
+      <span id="awaji-weather-popup-title">淡路島 気象警報・注意報 詳細</span>
+      <button id="awaji-weather-popup-close" type="button" aria-label="閉じる">×</button>
+    </div>
+    <div id="awaji-weather-popup-body">
+      <div id="awaji-weather-popup-timestamps"></div>
+      <div id="awaji-weather-popup-cities"></div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #awaji-weather-banner {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 9999;
+    width: 100%;
+    background: var(--danger, #e63946);
+    color: #fff;
+    font-family: var(--sans, 'Noto Sans JP', sans-serif);
+  }
+
+  #awaji-weather-banner-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    width: 100%;
+    box-sizing: border-box;
+    padding: .7rem 1rem;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    font-size: .88rem;
+    letter-spacing: .02em;
+    cursor: pointer;
+  }
+
+  .awaji-weather-banner-hint {
+    font-size: .74rem;
+    font-weight: 400;
+    opacity: .85;
+    border: 1px solid rgba(255, 255, 255, .6);
+    border-radius: 999px;
+    padding: .1rem .55rem;
+    white-space: nowrap;
+  }
+
+  /* ===== ポップアップ（モーダル） ===== */
+  #awaji-weather-popup-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, .5);
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  #awaji-weather-popup-overlay.is-open {
+    display: flex;
+  }
+
+  #awaji-weather-popup {
+    width: 100%;
+    max-width: 420px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-card, #fff);
+    color: var(--text-main, #1a1a18);
+    border-radius: var(--radius, 10px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+    font-family: var(--sans, 'Noto Sans JP', sans-serif);
+    overflow: hidden;
+  }
+
+  #awaji-weather-popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: 1.1rem 1.25rem;
+    background: #262626;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.05rem;
+    flex: 0 0 auto;
+  }
+
+  #awaji-weather-popup-close {
+    background: none;
+    border: none;
+    color: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 .2rem;
+  }
+
+  #awaji-weather-popup-body {
+    padding: 1rem 1.25rem 1.4rem;
+    overflow-y: auto;
+  }
+
+  #awaji-weather-popup-timestamps {
+    text-align: right;
+    font-size: .78rem;
+    color: var(--text-light, #999990);
+    margin-bottom: 1rem;
+  }
+
+  .awaji-weather-city-block {
+    margin-bottom: 1.4rem;
+  }
+
+  .awaji-weather-city-heading {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main, #1a1a18);
+    margin-bottom: .6rem;
+    padding-left: .6rem;
+    border-left: 4px solid #3b82f6;
+  }
+
+  .awaji-weather-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border-radius: 6px;
+    margin-bottom: .55rem;
+    color: #fff;
+    font-weight: 700;
+    font-size: .92rem;
+  }
+
+  .awaji-weather-item-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .awaji-weather-item-row.level-warning {
+    background: #cc3333; /* 警報・危険警報・特別警報 */
+  }
+
+  .awaji-weather-item-row.level-advisory {
+    background: #f0ad2e; /* 注意報 */
+    color: #3a2a00;
+  }
+
+  .awaji-weather-item-row .status-badge {
+    flex: 0 0 auto;
+    background: rgba(255, 255, 255, .85);
+    color: #262626;
+    font-size: .78rem;
+    font-weight: 700;
+    padding: .2rem .6rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .awaji-weather-city-empty {
+    font-size: .85rem;
+    color: var(--text-muted, #6b6b5e);
+    padding: .4rem 0;
+  }
+</style>
+
+<script type="module">
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey:            "AIzaSyC4HUWd4c5_fdgA-k34i1uthozfqYcRn9A",
+    authDomain:        "ankatsu-d4816.firebaseapp.com",
+    projectId:         "ankatsu-d4816",
+    storageBucket:     "ankatsu-d4816.firebasestorage.app",
+    messagingSenderId: "1005813876395",
+    appId:             "1:1005813876395:web:29153748d2a99c6584d9ee",
+    measurementId:     "G-TJWJXQZSBL"
+  };
+
+  // 確認ページなど、同じページ内で既にinitializeApp済みの場合はそれを再利用する
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+
+  const bannerEl     = document.getElementById('awaji-weather-banner');
+  const toggleEl      = document.getElementById('awaji-weather-banner-toggle');
+  const textEl        = document.getElementById('awaji-weather-banner-text');
+  const overlayEl      = document.getElementById('awaji-weather-popup-overlay');
+  const closeEl        = document.getElementById('awaji-weather-popup-close');
+  const timestampsEl  = document.getElementById('awaji-weather-popup-timestamps');
+  const citiesEl       = document.getElementById('awaji-weather-popup-cities');
+
+  function openPopup() { overlayEl.classList.add('is-open'); }
+  function closePopup() { overlayEl.classList.remove('is-open'); }
+
+  toggleEl.addEventListener('click', openPopup);
+  closeEl.addEventListener('click', closePopup);
+  overlayEl.addEventListener('click', (e) => {
+    if (e.target === overlayEl) closePopup(); // 背景タップでも閉じる
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePopup();
+  });
+
+  function formatDateTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleString('ja-JP', {
+      year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', second: '2-digit'
+    });
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleTimeString('ja-JP', { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  }
+
+  onSnapshot(doc(db, 'settings', 'weatherBanner'), (snap) => {
+    const data = snap.exists() ? snap.data() : {};
+    const isActive = !!data.active;
+
+    bannerEl.style.display = isActive ? 'block' : 'none';
+    if (!isActive) {
+      closePopup(); // 解除されたらポップアップも自動で閉じる
+      return;
+    }
+
+    if (data.message) textEl.textContent = data.message;
+
+    // 発表時刻・最終更新
+    const issuedText = data.issuedAt ? `発表時刻: ${formatDateTime(data.issuedAt)}` : '';
+    const updatedText = data.updatedAt ? `最終更新: ${formatTime(data.updatedAt)}` : '';
+    timestampsEl.textContent = [issuedText, updatedText].filter(Boolean).join('　｜　');
+
+    // 市ごとのブロック
+    const details = Array.isArray(data.details) ? data.details : [];
+    citiesEl.innerHTML = details.map((city) => {
+      const items = Array.isArray(city.items) ? city.items : [];
+      const rows = items.length > 0
+        ? items.map((item) => `
+            <div class="awaji-weather-item-row ${item.level >= 3 ? 'level-warning' : 'level-advisory'}">
+              <span>${item.name}</span>
+              <span class="status-badge">${item.status}</span>
+            </div>
+          `).join('')
+        : `<div class="awaji-weather-city-empty">警報・注意報なし</div>`;
+
+      return `
+        <div class="awaji-weather-city-block">
+          <div class="awaji-weather-city-heading">${city.name}</div>
+          ${rows}
+        </div>
+      `;
+    }).join('');
+  }, (err) => {
+    console.error('weatherBanner の監視に失敗しました:', err);
+  });
+</script>
+
 
   <div id="loading-screen">
     <div class="loading-logo">アンカツ＋</div>
@@ -2282,12 +2282,12 @@
 
   /* ---- プッシュ通知（Firebase Cloud Messaging + Google Apps Script） ----
      下の2つを設定するまでは、バナーは表示されません。 */
-  var PUSH_GAS_URL = 'https://script.google.com/macros/s/XXXXXXXXXXXXXXXX/exec'; /* ← 発行したGASウェブアプリのURLに書き換えてください */
-  var PUSH_VAPID_KEY = 'YOUR_VAPID_KEY_HERE'; /* ← FirebaseコンソールのWeb Push証明書の鍵に書き換えてください */
+  var PUSH_GAS_URL = ''; /* ← 発行したGASウェブアプリのURLに書き換えてください */
+  var PUSH_VAPID_KEY = 'BDqjF0LvOpdNacP5bOQWqsd3SSO3MrhZzPerQLVKP5v6n4g1ulQUnK2VOSVGcetYQT4p1YybwL45t10rjEo6eXk'; /* ← FirebaseコンソールのWeb Push証明書の鍵に書き換えてください */
   var PUSH_DISMISS_KEY = 'ankatsu_push_prompt_dismissed';
 
   function initPushNotifications(){
-    if(PUSH_GAS_URL.indexOf('XXXX')>=0 || PUSH_VAPID_KEY.indexOf('YOUR_')>=0) return; /* 未設定なら何もしない */
+    if(!PUSH_VAPID_KEY || PUSH_VAPID_KEY.indexOf('YOUR_')>=0) return; /* 未設定なら何もしない */
     if(!('Notification' in window) || !('serviceWorker' in navigator) || !window._messaging) return;
     if(Notification.permission!=='default') return; /* すでに許可・拒否済みなら何もしない */
     try{ if(localStorage.getItem(NEWSLETTER_TOKEN_KEY)) return; }catch(e){} /* メルマガ登録済みの人には出さない（どちらか一方だけ） */
@@ -2310,11 +2310,13 @@
       var reg=await navigator.serviceWorker.register('firebase-messaging-sw.js');
       var token=await window._getToken(window._messaging, {vapidKey:PUSH_VAPID_KEY, serviceWorkerRegistration:reg});
       if(!token){ showShareToast('通知の登録に失敗しました'); return; }
-      await fetch(PUSH_GAS_URL, {
-        method:'POST',
-        headers:{'Content-Type':'text/plain;charset=utf-8'},
-        body: JSON.stringify({action:'subscribe', token:token})
-      });
+      if(PUSH_GAS_URL){
+        try{ await fetch(PUSH_GAS_URL, {
+          method:'POST',
+          headers:{'Content-Type':'text/plain;charset=utf-8'},
+          body: JSON.stringify({action:'subscribe', token:token})
+        }); }catch(e){ console.warn('subscribe post failed', e); }
+      }
       dismissPushBanner(true);
       showShareToast('プッシュ通知をオンにしました');
     }catch(e){
@@ -3596,5 +3598,15 @@
   });
   </script>
   <script src="tsunami-widget.js"></script>
+
+  <script>
+  /* PWA インストール要件：ページ読み込み時に Service Worker を必ず登録する */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' })
+        .catch(function (e) { console.warn('SW registration failed', e); });
+    });
+  }
+  </script>
 </body>
 </html>
