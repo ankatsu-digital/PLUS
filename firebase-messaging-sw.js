@@ -14,6 +14,8 @@ try {
   var messaging = firebase.messaging();
 
   messaging.onBackgroundMessage(function (payload) {
+    /* notification ペイロード付きは FCM が自動表示するので、二重表示を防ぐためここでは出さない */
+    if (payload && payload.notification) return;
     var n = (payload && payload.notification) || {};
     var d = (payload && payload.data) || {};
     var title = n.title || d.title || 'アンカツ＋';
