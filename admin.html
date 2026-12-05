@@ -444,9 +444,11 @@
   .mb-num b{font-size:1.25rem;color:var(--green);font-weight:700}
   .mb-sec-h{font-size:.78rem;font-weight:700;color:var(--muted);margin:.2rem 0 .45rem .15rem}
   .mb-recent-row{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--border);
-    border-radius:11px;padding:.6rem .7rem;margin-bottom:.45rem;font-family:var(--sans)}
+    border-radius:11px;padding:.6rem 3.6rem .6rem .7rem;margin-bottom:.45rem;font-family:var(--sans);position:relative}
   .mb-recent-t{font-size:.84rem;font-weight:700;line-height:1.35;margin-bottom:.2rem;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mb-recent-open{position:absolute;right:.55rem;top:50%;transform:translateY(-50%);border:1px solid var(--border);
+    background:#fff;border-radius:9px;padding:.4rem .6rem;font-size:.72rem;font-weight:700;color:var(--green)}
   .mb-recent-m{font-size:.66rem;color:var(--muted);display:flex;align-items:center;gap:.4rem}
   .mb-more-link{display:block;width:100%;text-align:center;background:none;border:0;color:var(--green);
     font-size:.78rem;font-weight:700;padding:.5rem;margin-bottom:.3rem}
@@ -462,6 +464,27 @@
   .mb-stock-kind.res{background:#fff4d6;color:#8a6100}
   .mb-stock-t{font-size:.8rem;font-weight:600;line-height:1.3;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  /* リスト（投稿申請・お問い合わせ・情報提供など） */
+  .citem{border:1px solid var(--border)!important;border-radius:12px;margin:.5rem .65rem;padding:.7rem .8rem;gap:.6rem;background:#fff}
+  .cprev{white-space:normal!important;max-width:none!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.76rem;line-height:1.55}
+  .cname{font-size:.84rem;line-height:1.4}
+  .cmeta{font-size:.68rem;line-height:1.4}
+  /* テーブル→カード */
+  table.mb-tbl{display:block;width:100%}
+  table.mb-tbl thead{display:none}
+  table.mb-tbl tbody{display:block}
+  table.mb-tbl tr{display:block;background:#fff;border:1px solid var(--border);border-radius:12px;
+    padding:.6rem .7rem;margin:.5rem .65rem}
+  table.mb-tbl td{display:block;border:0!important;padding:.12rem 0!important;font-size:.8rem;
+    white-space:normal!important;text-align:left!important;max-width:100%!important}
+  table.mb-tbl td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;color:var(--muted);
+    font-size:.64rem;font-weight:600;margin-bottom:.05rem}
+  table.mb-tbl td[data-l=""]{padding:0 0 .3rem!important}
+  table.mb-tbl td img.rthumb{width:100%;height:92px;object-fit:cover;border-radius:10px}
+  table.mb-tbl td .rthumb-ph{width:100%;height:70px;border-radius:10px}
+  table.mb-tbl .acts{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.35rem}
+  table.mb-tbl .acts .btn{font-size:.74rem;padding:.35rem .6rem}
   /* スマホ用 記事カード */
   #art-cards{padding:.7rem .7rem 1rem}
   .mb-card{display:block;background:#fff;border:1px solid var(--border);
@@ -8427,6 +8450,8 @@ function mbSync(view){
     tabs[i].classList.toggle('on',on);
   }
   if(view==='dashboard') mbRenderDash();
+  setTimeout(function(){ try{ mbTables(); }catch(e){} },60);
+  setTimeout(function(){ try{ mbTables(); }catch(e){} },600);
   if(view==='delivery') mbRenderDlv();
 }
 
@@ -8444,6 +8469,10 @@ function mbActs(a){
   if(canEdit) h+='<button class="btn btn-o" onclick="event.stopPropagation();sendPushManualForArticle(\''+a.id+'\')">プッシュ</button>';
   if(canDelete) h+='<button class="btn btn-r" onclick="event.stopPropagation();askDel(\''+a.id+'\',\''+t+'\')">削除</button>';
   return h;
+}
+function mbToggleActsFor(el){
+  var card=el.closest('.mb-card'); if(!card) return;
+  var acts=card.querySelector('.mb-acts'); if(acts) acts.classList.toggle('open');
 }
 function mbToggleActs(btn){
   var card=btn.closest('.mb-card'); if(!card) return;
@@ -8473,7 +8502,7 @@ function mbCards(){
     var thumb=a.thumbnail?'<img src="'+a.thumbnail+'" loading="lazy" alt="">':'📰';
     return '<div class="mb-card"><div class="mb-card-row">'
       +'<div class="mb-card-thumb">'+thumb+'</div>'
-      +'<div class="mb-card-main" onclick="startEdit(\''+a.id+'\')">'
+      +'<div class="mb-card-main" onclick="mbToggleActsFor(this)">'
         +'<div class="mb-card-title">'+a.title+'</div>'
         +'<div class="mb-card-cat">'+categoryTagsHtml(a)+'</div>'
         +'<div class="mb-card-meta">'+fmtDate(a.createdAt)+'<span class="mb-st '+cls+'">'+st+'</span></div>'
@@ -8512,15 +8541,20 @@ function mbRenderDash(){
       else if(isArticleScheduled(a)){ st='予約中'; cls='warn'; }
       else if(a.deliveryMode==='stock'){ st='ストック'; cls='draft'; }
       else if(a.deliveryMode==='reserve'){ st='予備'; cls='draft'; }
-      return '<button class="mb-recent-row" onclick="startEdit(\''+a.id+'\')">'
+      return '<div class="mb-recent-row">'
         +'<div class="mb-recent-t">'+a.title+'</div>'
         +'<div class="mb-recent-m">'+fmtDate(a.createdAt)+'<span class="mb-st '+cls+'">'+st+'</span></div>'
-        +'</button>';
+        +'<button class="mb-recent-open" data-id="'+a.id+'" onclick="mbRecentOpen(this)">編集</button>'
+        +'</div>';
     }).join('');
   } else { h+='<div class="etbl" style="padding:1.2rem">まだ記事がありません</div>'; }
   h+='<button class="mb-more-link" onclick="goView(\'articles\')">すべて見る →</button>';
   box.innerHTML=h;
   paintIcons(box);
+}
+
+function mbRecentOpen(btn){
+  try{ var id=btn.getAttribute('data-id'); if(id) startEdit(id); }catch(e){}
 }
 
 /* ---- 配信カレンダー（スマホ） ---- */
@@ -8621,6 +8655,30 @@ async function mbAssign(id,key){
   }catch(e){ toast('配置できませんでした: '+e.message,'error'); }
 }
 
+/* ---- テーブルをカード化 ---- */
+function mbTables(){
+  try{
+    if(!isPhone()) return;
+    var tables=document.querySelectorAll('.view .tbl');
+    for(var i=0;i<tables.length;i++){
+      var t=tables[i];
+      var ths=t.querySelectorAll('thead th');
+      if(!ths.length) continue;
+      var heads=[];
+      for(var j=0;j<ths.length;j++) heads.push((ths[j].textContent||'').trim());
+      var rows=t.querySelectorAll('tbody tr');
+      for(var r=0;r<rows.length;r++){
+        var tds=rows[r].children;
+        for(var c=0;c<tds.length && c<heads.length;c++){
+          if(heads[c]) tds[c].setAttribute('data-l',heads[c]);
+          else if(!tds[c].hasAttribute('data-l')) tds[c].setAttribute('data-l','');
+        }
+      }
+      t.classList.add('mb-tbl');
+    }
+  }catch(e){}
+}
+
 /* ---- 初期化 ---- */
 function wire(){
   buildMenu();
@@ -8656,13 +8714,15 @@ function wire(){
   var as=document.getElementById('art-search'); if(as) as.addEventListener('input',function(){ setTimeout(function(){ try{ mbCards(); }catch(e){} },0); });
   paintIcons();
   setTimeout(paintIcons,800);
+  setInterval(function(){ try{ mbTables(); }catch(e){} },1200);
+  setTimeout(mbTables,400);
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',wire); else wire();
-window.mbRenderDlv=mbRenderDlv; window.mbDlvMove=mbDlvMove; window.mbDlvPickDay=mbDlvPickDay; window.mbSlotTap=mbSlotTap;
-window.mbOpenSheet=mbOpenSheet; window.mbCloseSheet=mbCloseSheet; window.mbMoveMonth=mbMoveMonth;
-window.mbPickDay=mbPickDay; window.mbPickArticle=mbPickArticle; window.mbPickClose=mbPickClose;
-window.mbAssign=mbAssign; window.mbToggleActs=mbToggleActs; window.mbRenderDash=mbRenderDash;
-window.mbFilterMenu=mbFilterMenu;
+window.mbTables=mbTables; window.mbRenderDlv=mbRenderDlv; window.mbDlvMove=mbDlvMove; window.mbDlvPickDay=mbDlvPickDay;
+window.mbSlotTap=mbSlotTap; window.mbOpenSheet=mbOpenSheet; window.mbCloseSheet=mbCloseSheet;
+window.mbPickArticle=mbPickArticle; window.mbPickClose=mbPickClose; window.mbAssign=mbAssign;
+window.mbToggleActsFor=mbToggleActsFor; window.mbToggleActs=mbToggleActs; window.mbRenderDash=mbRenderDash;
+window.mbFilterMenu=mbFilterMenu; window.mbRecentOpen=mbRecentOpen;
 window.__mbInit=1;
 }catch(e){ window.__mbErr=String(e); }
 })();
