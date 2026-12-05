@@ -2284,7 +2284,7 @@
 
   /* ---- プッシュ通知（Firebase Cloud Messaging + Google Apps Script） ----
      下の2つを設定するまでは、バナーは表示されません。 */
-  var PUSH_GAS_URL = ''; /* ← 発行したGASウェブアプリのURLに書き換えてください */
+  var PUSH_GAS_URL = 'https://script.google.com/macros/s/AKfycbxV64rgfoVSaDMo6AkhWkF5PYwFzfDok6Jq7WD3N40wcKKnnoKB5W27emtHA53z3TIg/exec'; /* ← 発行したGASウェブアプリのURLに書き換えてください */
   var PUSH_VAPID_KEY = 'BDqjF0LvOpdNacP5bOQWqsd3SSO3MrhZzPerQLVKP5v6n4g1ulQUnK2VOSVGcetYQT4p1YybwL45t10rjEo6eXk'; /* ← FirebaseコンソールのWeb Push証明書の鍵に書き換えてください */
   var PUSH_DISMISS_KEY = 'ankatsu_push_prompt_dismissed';
 
@@ -2302,6 +2302,23 @@
   function initPushNotifications(){
     if(!pushOfferable()) return;
     setTimeout(function(){ var el=document.getElementById('push-banner'); if(el) el.style.display='flex'; }, 2500);
+  }
+
+  /* すでに通知を許可している端末も購読者として登録し直す（既存ユーザーの取りこぼし対策） */
+  async function syncPushTokenIfGranted(){
+    try{
+      if(!PUSH_GAS_URL || !PUSH_VAPID_KEY) return;
+      if(!('Notification' in window) || !('serviceWorker' in navigator) || !window._messaging) return;
+      if(Notification.permission!=='granted') return;
+      var reg=await navigator.serviceWorker.ready;
+      var token=await window._getToken(window._messaging, {vapidKey:PUSH_VAPID_KEY, serviceWorkerRegistration:reg});
+      if(!token) return;
+      await fetch(PUSH_GAS_URL, {
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({action:'subscribe', token:token, ua:(navigator.userAgent||'').slice(0,200)})
+      });
+    }catch(e){ /* 失敗しても表示に影響させない */ }
   }
 
   function dismissPushBanner(remember){
@@ -2324,7 +2341,7 @@
         try{ await fetch(PUSH_GAS_URL, {
           method:'POST',
           headers:{'Content-Type':'text/plain;charset=utf-8'},
-          body: JSON.stringify({action:'subscribe', token:token})
+          body: JSON.stringify({action:'subscribe', token:token, ua:(navigator.userAgent||'').slice(0,200)})
         }); }catch(e){ console.warn('subscribe post failed', e); }
       }
       dismissPushBanner(true);
@@ -3596,6 +3613,7 @@
       checkMaintenance();
       setInterval(checkMaintenance, MAINTENANCE_CHECK_INTERVAL);
       initPushNotifications();
+      setTimeout(syncPushTokenIfGranted, 4000);
       initNewsletterBanner();
       setTimeout(function(){ try{ if(localStorage.getItem(NEWSLETTER_TOKEN_KEY) && !sessionStorage.getItem('ankatsu_fav_synced')){ sessionStorage.setItem('ankatsu_fav_synced','1'); syncFavoritesToServer(); } }catch(e){} }, 3000);
       loadSiteFeatureSettings();
