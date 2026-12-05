@@ -18,7 +18,8 @@
   ],
   "categories": ["news", "lifestyle"],
   "shortcuts": [
-    { "name": "記事一覧", "url": "/a/" },
+    { "name": "ホーム", "url": "/" },
+    { "name": "イベントカレンダー", "url": "/#cat/calendar" },
     { "name": "お問い合わせ", "url": "/contact.html" }
   ]
 }
