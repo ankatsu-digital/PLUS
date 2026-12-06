@@ -1295,6 +1295,7 @@
                   <option value="event">🎉 イベント</option>
                   <option value="akiya">🏠 空き家</option>
                   <option value="food">🍴 飲食</option>
+                  <option value="shopping">🛒 買い物</option>
                   <option value="facility">🏛️ 施設</option>
                   <option value="sightseeing">⛩️ 観光</option>
                 </select>
@@ -2465,6 +2466,7 @@ var SPOT_CATS = {
   event:       { label:'イベント',   emoji:'🎉' },
   akiya:       { label:'空き家',     emoji:'🏠' },
   food:        { label:'飲食',       emoji:'🍴' },
+  shopping:    { label:'買い物',     emoji:'🛒' },
   facility:    { label:'施設',       emoji:'🏛️' },
   sightseeing: { label:'観光',       emoji:'⛩️' }
 };
@@ -6470,7 +6472,7 @@ function doExportSpots(mode) {
   res.className='jres ok'; res.textContent='✅ '+clean.length+'件をエクスポートしました。';
 }
 
-var SPOT_TYPES = ['event','akiya','food','facility','sightseeing'];
+var SPOT_TYPES = ['event','akiya','food','shopping','facility','sightseeing'];
 
 async function doImportSpots() {
   var raw = document.getElementById('imp-spot-json').value.trim();
@@ -7303,7 +7305,7 @@ function confirmAiChatDelete(collection, id, fnName, doDelete, wrapEl) {
 }
 
 // ---- 地図スポットの提案カード ----
-var SPOT_TYPE_LABELS_AICHAT = { event: '🎉 イベント', akiya: '🏠 空き家', food: '🍴 飲食', facility: '🏛️ 施設', sightseeing: '⛩️ 観光' };
+var SPOT_TYPE_LABELS_AICHAT = { event: '🎉 イベント', akiya: '🏠 空き家', food: '🍴 飲食', shopping: '🛒 買い物', facility: '🏛️ 施設', sightseeing: '⛩️ 観光' };
 
 function showAiChatSpotProposal(draft) {
   var log = document.getElementById('aichat-log');
@@ -8840,9 +8842,10 @@ window.__mbInit=1;
     }
     return best;
   }
-  var TYPES=[['sightseeing','観光・自然'],['facility','施設・公共'],['food','お店・グルメ'],['event','イベント'],['akiya','空き家']];
+  var TYPES=[['sightseeing','観光・自然'],['facility','施設・公共'],['food','お店・グルメ'],['shopping','買い物'],['event','イベント'],['akiya','空き家']];
   function guessType(name){
     var n=name||'';
+    if(/イオン|エディオン|ヤマダ|ケーズ|コーナン|コメリ|ジュンテンドー|業務スーパー|マルナカ|マックスバリュ|ハローズ|ウエルシア|コスモス|ダイソー|セリア|キャンドゥ|しまむら|ユニクロ|ドラッグ|薬局|スーパー|ホームセンター|100円|百円|書店|ドン・キホーテ|サンドラッグ|スギ薬局|ツルハ/.test(n)) return 'shopping';
     if(/体育館|図書館|市役所|バスセンター|会館|センター|公民館|病院/.test(n)) return 'facility';
     if(/食堂|ごちそう|カフェ|店|レストラン|喫茶/.test(n)) return 'food';
     return 'sightseeing';
