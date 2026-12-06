@@ -8868,9 +8868,18 @@ window.__mbInit=1;
     document.getElementById('cb-apply').textContent='反映する（'+(upd+nw)+'件）';
   }
   function fmt(v){ return (typeof v==='number'&&isFinite(v))?v.toFixed(6):'—'; }
+  var armed=false;
   async function apply(){
     if(!rows.length){ toast('貼り付けてください','warn'); return; }
-    if(!confirm(rows.length+'件を反映します（既存は座標更新／未一致は新規追加）。よろしいですか？')) return;
+    var btn=document.getElementById('cb-apply');
+    if(!armed){
+      armed=true;
+      btn.textContent='もう一度押すと確定（'+rows.length+'件）';
+      btn.style.background='var(--red)';
+      setTimeout(function(){ armed=false; btn.style.background=''; btn.textContent='反映する（'+rows.length+'件）'; },6000);
+      return;
+    }
+    armed=false; btn.style.background='';
     var sels=document.querySelectorAll('#cb-preview .cb-type');
     var ti=0, done=0, made=0, fail=0;
     document.getElementById('cb-apply').disabled=true;
@@ -8904,10 +8913,12 @@ window.__mbInit=1;
     var el=document.getElementById('cb-clean-note');
     if(el) el.textContent=n?('（'+n+'件あります）'):'（対象なし）';
   }
+  var armed2=false;
   async function cleanEpicenter(){
     var list=epicenters();
     if(!list.length){ toast('震源地の仮ピンはありません','warn'); return; }
-    if(!confirm(list.length+'件の震源地をMAPから外します（非公開にします）。よろしいですか？')) return;
+    if(!armed2){ armed2=true; toast(list.length+'件を外します。もう一度押すと確定','warn'); setTimeout(function(){ armed2=false; },6000); return; }
+    armed2=false;
     var ok=0;
     for(var i=0;i<list.length;i++){
       try{ await window._updateDoc('spots', list[i].id, { published:false, updatedAt:(window._ts?window._ts():new Date().toISOString()) }); ok++; }catch(e){}
