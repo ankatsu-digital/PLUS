@@ -578,11 +578,20 @@ function applyFilter(cat){
   document.querySelectorAll('.cat-row').forEach(el => el.classList.toggle('active', el.dataset.cat===cat));
   document.querySelectorAll('.map-nav-link[data-cat]').forEach(el => el.classList.toggle('active', el.dataset.cat===cat));
 
+  const shown = [];
   Object.values(markers).forEach(m => {
     const show = (cat==='all' || m.spotType===cat);
     if(show && !map.hasLayer(m)) m.addTo(map);
     if(!show && map.hasLayer(m)) map.removeLayer(m);
+    if(show && typeof m.getLatLng === 'function') shown.push(m.getLatLng());
   });
+  /* 絞り込んだら、その範囲が見えるように寄せる（郊外の店も見つけられるように） */
+  if(shown.length && (cat !== 'all' || shown.length > 12)){
+    try{
+      const b = L.latLngBounds(shown);
+      map.fitBounds(b, { padding:[45,45], maxZoom:17, animate:true });
+    }catch(e){}
+  }
 }
 
 document.querySelectorAll('.cat-row').forEach(row => row.addEventListener('click', () => applyFilter(row.dataset.cat)));
