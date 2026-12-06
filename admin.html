@@ -1263,6 +1263,7 @@
             <span class="ptitle">地図スポット一覧（アンカツMAP）</span>
             <div style="display:flex;gap:.65rem;align-items:center;flex-wrap:wrap">
               <div class="sbox"><span>🔍</span><input id="spot-search" type="search" placeholder="スポット名・カテゴリで絞り込み…" /></div>
+              <button class="btn btn-o btn-sm" onclick="openCoordBulk()">座標を一括修正</button>
               <button class="btn btn-g btn-sm" onclick="goSpotNew()">＋ 新規作成</button>
             </div>
           </div>
@@ -8725,6 +8726,155 @@ window.mbToggleActsFor=mbToggleActsFor; window.mbToggleActs=mbToggleActs; window
 window.mbFilterMenu=mbFilterMenu; window.mbRecentOpen=mbRecentOpen;
 window.__mbInit=1;
 }catch(e){ window.__mbErr=String(e); }
+})();
+</script>
+
+<style id="cb-style">
+#cb-modal{position:fixed;inset:0;z-index:300;display:none;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:1rem}
+#cb-modal.on{display:flex}
+#cb-card{background:#fff;border-radius:16px;width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#cb-head{padding:1rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+#cb-head b{font-size:1rem}
+#cb-body{padding:1rem 1.2rem;overflow:auto}
+#cb-body label{display:block;font-size:.78rem;font-weight:700;color:var(--muted);margin:.2rem 0 .4rem}
+#cb-input{width:100%;min-height:140px;border:1.5px solid var(--border);border-radius:10px;padding:.7rem .8rem;font-size:.82rem;font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.6;resize:vertical}
+#cb-hint{font-size:.72rem;color:var(--muted);line-height:1.7;margin-top:.4rem}
+#cb-preview{margin-top:.8rem;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+#cb-preview table{width:100%;border-collapse:collapse;font-size:.76rem}
+#cb-preview th{background:var(--bg);text-align:left;padding:.4rem .6rem;font-size:.7rem;color:var(--muted)}
+#cb-preview td{padding:.4rem .6rem;border-top:1px solid var(--border);vertical-align:top}
+#cb-preview td.n{white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:.72rem}
+.cb-ng{color:var(--red);font-weight:700}
+.cb-ok{color:var(--green);font-weight:700}
+#cb-foot{padding:.85rem 1.2rem;border-top:1px solid var(--border);display:flex;align-items:center;gap:.6rem;justify-content:space-between;flex-wrap:wrap}
+#cb-count{font-size:.76rem;color:var(--muted)}
+@media(max-width:640px){
+  #cb-modal{padding:0}
+  #cb-card{width:100%;height:100%;max-height:none;border-radius:0}
+  #cb-input{min-height:110px;font-size:.8rem}
+  #cb-preview table{font-size:.7rem}
+  #cb-preview td.n{display:none}
+}
+</style>
+<div id="cb-modal">
+  <div id="cb-card">
+    <div id="cb-head">
+      <b>座標を一括修正</b>
+      <button class="btn btn-o btn-sm" onclick="cbClose()">閉じる</button>
+    </div>
+    <div id="cb-body">
+      <label>1行に1件「スポット名 緯度 経度」で貼り付け（カンマ区切り・GoogleマップのURLでもOK）</label>
+      <textarea id="cb-input" placeholder="洲本市役所 34.342853 134.895345&#10;洲本城 34.34145,134.89612&#10;https://www.google.com/maps/@34.34145,134.89612,17z"></textarea>
+      <div id="cb-hint">名前は前後の空白を無視して照合します。一致しない行は反映されません。<br>Googleマップは「共有 → リンクをコピー」の長いURL（/place/…/@34.34,134.89 の形）を貼れば、名前も緯度経度も拾えます。maps.app.goo.gl の短縮URLは座標が入っていないので不可。</div>
+      <div id="cb-preview"></div>
+    </div>
+    <div id="cb-foot">
+      <span id="cb-count">—</span>
+      <div style="display:flex;gap:.5rem">
+        <button class="btn btn-o btn-sm" onclick="cbLoadCurrent()">今の座標を読み込む</button>
+        <button class="btn btn-g btn-sm" id="cb-apply" onclick="cbApply()">反映する</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script id="cb-js">
+(function(){
+  var rows=[];
+  function norm(s){ return (s||'').replace(/[\s　]/g,'').replace(/[（）()・,、:：]/g,''); }
+  function openModal(){ document.getElementById('cb-modal').classList.add('on'); cbPreview(); }
+  function closeModal(){ document.getElementById('cb-modal').classList.remove('on'); }
+  function parse(text){
+    var out=[];
+    (text||'').split(/\r?\n/).forEach(function(line){
+      var s=(line||'').trim();
+      if(!s) return;
+      var m = s.match(/@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/)
+           || s.match(/[?&]q=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/)
+           || s.match(/!3d(-?\d{1,3}\.\d+)!4d(-?\d{1,3}\.\d+)/)
+           || s.match(/ll=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/);
+      if(m){
+        var nm=s.replace(/https?:\/\/\S+/g,'').replace(/[|｜]+/g,' ').trim();
+        if(!nm){
+          var pm=s.match(/\/place\/([^\/@]+)/);
+          if(pm){ try{ nm=decodeURIComponent(pm[1].replace(/\+/g,' ')); }catch(e){ nm=pm[1]; } }
+        }
+        out.push({ name:nm, lat:parseFloat(m[1]), lng:parseFloat(m[2]) });
+        return;
+      }
+      var nums=s.match(/-?\d{1,3}\.\d{2,}/g);
+      if(nums && nums.length>=2){
+        var lng=parseFloat(nums[nums.length-1]), lat=parseFloat(nums[nums.length-2]);
+        var idx=s.lastIndexOf(nums[nums.length-2]);
+        var name=s.slice(0,idx).replace(/[\s,、:：]+$/,'').trim();
+        out.push({ name:name, lat:lat, lng:lng });
+      }
+    });
+    return out.filter(function(r){ return isFinite(r.lat)&&isFinite(r.lng)&&Math.abs(r.lat)<=90&&Math.abs(r.lng)<=180; });
+  }
+  function findSpot(name){
+    var n=norm(name); if(!n) return null;
+    var exact=null, partial=null;
+    for(var i=0;i<spots.length;i++){
+      var s=spots[i], t=norm(s.title||'');
+      if(!t) continue;
+      if(t===n){ exact=s; break; }
+      if(!partial && (t.indexOf(n)>=0 || n.indexOf(t)>=0)) partial=s;
+    }
+    return exact||partial;
+  }
+  function preview(){
+    var text=document.getElementById('cb-input').value;
+    var parsed=parse(text);
+    rows=parsed.map(function(r){
+      var s=findSpot(r.name);
+      return { name:r.name, lat:r.lat, lng:r.lng, spot:s, cur:s?{lat:s.lat,lng:s.lng}:null };
+    });
+    var box=document.getElementById('cb-preview');
+    if(!rows.length){ box.innerHTML=''; document.getElementById('cb-count').textContent='—'; document.getElementById('cb-apply').disabled=false; return; }
+    var ok=rows.filter(function(r){ return r.spot; }).length;
+    box.innerHTML='<table><thead><tr><th>入力</th><th>一致したスポット</th><th>今</th><th>新</th></tr></thead><tbody>'
+      + rows.map(function(r){
+          return '<tr><td>'+r.name+'</td>'
+            +'<td>'+(r.spot?r.spot.title:'<span class="cb-ng">一致なし</span>')+'</td>'
+            +'<td class="n">'+(r.cur?fmt(r.cur.lat)+'<br>'+fmt(r.cur.lng):'—')+'</td>'
+            +'<td class="n"><span class="cb-ok">'+fmt(r.lat)+'<br>'+fmt(r.lng)+'</span></td></tr>';
+        }).join('')+'</tbody></table>';
+    document.getElementById('cb-count').textContent='全'+rows.length+'件中 '+ok+'件を更新できます'+(ok<rows.length?'（一致しない行は反映しません）':'');
+    document.getElementById('cb-apply').textContent='反映する（'+ok+'件）';
+  }
+  function fmt(v){ return (typeof v==='number'&&isFinite(v))?v.toFixed(6):'—'; }
+  async function apply(){
+    var targets=rows.filter(function(r){ return r.spot; });
+    if(!targets.length){ toast('一致するスポットがありません','warn'); return; }
+    if(!confirm(targets.length+'件の座標を更新します。よろしいですか？')) return;
+    var done=0, fail=0;
+    document.getElementById('cb-apply').disabled=true;
+    for(var i=0;i<targets.length;i++){
+      var r=targets[i];
+      try{ await window._updateDoc('spots', r.spot.id, { lat:r.lat, lng:r.lng, updatedAt: (window._ts?window._ts():new Date().toISOString()) }); done++; }
+      catch(e){ fail++; console.error('coord update', r.spot.id, e); }
+    }
+    document.getElementById('cb-apply').disabled=false;
+    toast(done+'件の座標を更新しました ✅'+(fail?'（失敗'+fail+'件）':''), fail?'error':undefined);
+    try{ await loadSpots(); renderSpotsList(); }catch(e){}
+    if(!fail) closeModal();
+  }
+  function loadCurrent(){
+    var t=spots.map(function(s){ return (s.title||'')+' '+fmt(s.lat)+' '+fmt(s.lng); }).join('\n');
+    document.getElementById('cb-input').value=t;
+    preview();
+  }
+  window.openCoordBulk=openModal;
+  window.cbClose=closeModal;
+  window.cbApply=apply;
+  window.cbLoadCurrent=loadCurrent;
+  window.cbPreview=preview;
+  document.addEventListener('DOMContentLoaded',function(){
+    var i=document.getElementById('cb-input');
+    if(i) i.addEventListener('input',preview);
+    var t=document.getElementById('cb-modal');
+    if(t) t.addEventListener('click',function(e){ if(e.target===t) closeModal(); });
+  });
 })();
 </script>
 
