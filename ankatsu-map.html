@@ -363,6 +363,8 @@ const CATS = {
   facility:    { label:'施設',       emoji:'🏛️', color:'#2d6a4f', cta:'施設情報を見る ▶' },
   sightseeing: { label:'観光',       emoji:'⛩️', color:'#8e5cd9', cta:'詳しく見る ▶' }
 };
+/* 未知のカテゴリ（将来追加分・古いキャッシュ）でも落ちないようにする */
+function catOf(type){ return CATS[type] || CATS.sightseeing; }
 
 /* =========================================================================
    ② スポットデータ（Firestore未接続時のフォールバック）
@@ -531,12 +533,12 @@ function distanceLabel(spot){
    ⑥ マーカー・ポップアップ
    ========================================================================= */
 function createSpotIcon(type){
-  const c = CATS[type];
+  const c = catOf(type);
   return L.divIcon({ className:'custom-spot-marker', html:`<div class="marker-pin pin-${type}"><span class="marker-icon">${c.emoji}</span></div>`, iconSize:[30,30], iconAnchor:[15,28], popupAnchor:[0,-26] });
 }
 
 function buildPopupHTML(spot){
-  const c = CATS[spot.type];
+  const c = catOf(spot.type);
   const d = distanceLabel(spot);
   return `
     <div style="padding:12px 14px">
@@ -652,7 +654,7 @@ else{
 function showSpotDetail(id){
   const spot = spots.find(s=>s.id===id);
   if(!spot) return;
-  const c = CATS[spot.type];
+  const c = catOf(spot.type);
   const d = distanceLabel(spot);
   const isEvent = spot.type==='event';
 
@@ -783,7 +785,7 @@ async function runSearch(){
   const castleResults = localCastleMatches(query);
   let html = '';
   castleResults.slice(0,5).forEach((f,i) => { html += `<div class="suggest-item" data-castle="${i}"><span>🏯</span><span>${f.label}</span></div>`; });
-  localResults.forEach(s => { const c = CATS[s.type]; html += `<div class="suggest-item" data-spot="${s.id}"><span>${c.emoji}</span><span>${s.title}</span></div>`; });
+  localResults.forEach(s => { const c = catOf(s.type); html += `<div class="suggest-item" data-spot="${s.id}"><span>${c.emoji}</span><span>${s.title}</span></div>`; });
 
   try{
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=4&countrycodes=jp&viewbox=134.75,34.62,135.05,34.20&bounded=0&q=${encodeURIComponent(query+' 洲本市')}`;
