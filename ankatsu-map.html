@@ -573,7 +573,7 @@ function updateCounts(){
   document.getElementById('cnt-all').textContent = spots.length;
 }
 
-function applyFilter(cat){
+function applyFilter(cat, opts){
   activeCat = cat;
   document.querySelectorAll('.cat-row').forEach(el => el.classList.toggle('active', el.dataset.cat===cat));
   document.querySelectorAll('.map-nav-link[data-cat]').forEach(el => el.classList.toggle('active', el.dataset.cat===cat));
@@ -586,7 +586,7 @@ function applyFilter(cat){
     if(show && typeof m.getLatLng === 'function') shown.push(m.getLatLng());
   });
   /* 絞り込んだら、その範囲が見えるように寄せる（郊外の店も見つけられるように） */
-  if(shown.length && (cat !== 'all' || shown.length > 12)){
+  if(opts && opts.fit && shown.length){
     try{
       const b = L.latLngBounds(shown);
       map.fitBounds(b, { padding:[45,45], maxZoom:17, animate:true });
@@ -594,9 +594,9 @@ function applyFilter(cat){
   }
 }
 
-document.querySelectorAll('.cat-row').forEach(row => row.addEventListener('click', () => applyFilter(row.dataset.cat)));
-document.querySelectorAll('.map-nav-link[data-cat]').forEach(el => el.addEventListener('click', () => applyFilter(el.dataset.cat)));
-document.getElementById('brand-link').addEventListener('click', () => applyFilter('all'));
+document.querySelectorAll('.cat-row').forEach(row => row.addEventListener('click', () => applyFilter(row.dataset.cat, {fit:true})));
+document.querySelectorAll('.map-nav-link[data-cat]').forEach(el => el.addEventListener('click', () => applyFilter(el.dataset.cat, {fit:true})));
+document.getElementById('brand-link').addEventListener('click', () => applyFilter('all', {fit:true}));
 
 /* =========================================================================
    ⑥-2 Firestore からのデータ読み込み
