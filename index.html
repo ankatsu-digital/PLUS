@@ -2940,7 +2940,8 @@
   function favButtonHtml_(a){
     if(articleCats(a).indexOf('イベント') < 0) return '';
     var st = getArticleEventStatus(a);
-    if(st && st.key === 'ended') return '';
+    /* 開催日が入っていない記事・終了したイベントには「行きたい」を出さない */
+    if(!st || st.key === 'ended') return '';
     var on = isFav(a.id);
     return '<div class="article-calendar-add"><button class="cal-add-btn cal-add-btn-o fav-btn'+(on?' fav-on':'')+'" data-fav-id="'+a.id+'" onclick="toggleFavorite(\''+a.id+'\')">'+favLabel(on)+'</button></div>';
   }
