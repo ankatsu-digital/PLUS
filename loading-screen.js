@@ -97,6 +97,33 @@
     });
     if (blooms.length > 90) blooms.shift();
   }
+  // 最初から画面に花を散らしておく（花だけの画面なので、開いた瞬間に寂しくならないように）
+  var seeded = false;
+  function seedFlowers() {
+    if (seeded) return;
+    var ready = flowers.filter(function (im) { return im.complete && im.naturalWidth; });
+    if (!ready.length) return;
+    seeded = true;
+    var rows = 5, cols = 3;
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        if (r === 2 && c === 1) continue; // 真ん中は空ける
+        var size = 34 + Math.random() * 66;
+        var x = W * (0.14 + 0.72 * (c + 0.5) / cols) + (Math.random() - 0.5) * W * 0.10;
+        var y = H * (0.08 + 0.84 * (r + 0.5) / rows) + (Math.random() - 0.5) * H * 0.05;
+        x = Math.max(size * 0.55, Math.min(W - size * 0.55, x));
+        y = Math.max(size * 0.55, Math.min(H - size * 0.55, y));
+        blooms.push({
+          img: ready[Math.floor(Math.random() * ready.length)],
+          x: x, y: y, size: size,
+          ang: (Math.random() - 0.5) * 0.7,
+          born: performance.now() - 900,
+          sway: Math.random() * Math.PI * 2
+        });
+      }
+    }
+  }
+
   function spawnPetal() {
     var ready = petals.filter(function (im) { return im.complete && im.naturalWidth; });
     if (!ready.length) return;
@@ -116,14 +143,16 @@
     var elapsed = now - start;
     ctx.clearRect(0, 0, W, H);
 
+    seedFlowers();
     if (!reduceMotion) {
-      if (now - lastSpawn > 130) { spawnFlower(now); lastSpawn = now; }
+      // 追加の花は出さない（最初のグリッドの花だけで見せる）
       if (now - lastPetal > 260) { spawnPetal(); lastPetal = now; }
     } else if (!blooms.length) {
       for (var i = 0; i < 26; i++) spawnFlower(now - 1000);
     }
 
-    // 咲いた花（ポップイン＋ゆらぎ）
+    // 咲いた花（ポップイン＋ゆらぎ）。画面全体は最初の0.45秒でふわっと出す
+    ctx.globalAlpha = Math.min(1, elapsed / 450);
     blooms.forEach(function (b) {
       var s = easeOutBack((now - b.born) / 420);
       var size = b.size * s;
@@ -136,6 +165,7 @@
       ctx.restore();
     });
 
+    ctx.globalAlpha = 1;
     // 舞い上がる花びら
     drifts = drifts.filter(function (p) { return p.y > -60; });
     drifts.forEach(function (p) {
@@ -149,30 +179,7 @@
     });
     ctx.globalAlpha = 1;
 
-    // 中央テキストと進捗バー
-    var cx = W / 2, cy = H / 2;
-    ctx.fillStyle = 'rgba(253,250,246,0.82)';
-    var tw = 360, th = 118, r = 20;
-    var bx = cx - tw / 2, by = cy - th / 2;
-    ctx.beginPath();
-    ctx.moveTo(bx + r, by);
-    ctx.lineTo(bx + tw - r, by); ctx.arcTo(bx + tw, by, bx + tw, by + r, r);
-    ctx.lineTo(bx + tw, by + th - r); ctx.arcTo(bx + tw, by + th, bx + tw - r, by + th, r);
-    ctx.lineTo(bx + r, by + th); ctx.arcTo(bx, by + th, bx, by + th - r, r);
-    ctx.lineTo(bx, by + r); ctx.arcTo(bx, by, bx + r, by, r);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#14532d';
-    ctx.font = '700 30px "Hiragino Sans","Noto Sans JP",sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(CONFIG.text, cx, cy - 6);
-    var ratio = Math.min(0.9, loaded / total * 0.9 + elapsed / 4000 * 0.3);
-    if (pageLoaded && loaded >= total) ratio = 1;
-    ctx.fillStyle = '#e3ead9';
-    ctx.fillRect(cx - 130, cy + 22, 260, 8);
-    ctx.fillStyle = '#468c4b';
-    ctx.fillRect(cx - 130, cy + 22, 260 * ratio, 8);
-
+    // 文字とバーは出さず、花だけで見せる
     // 終了判定：ページ読み込み完了＋最低表示時間
     if (pageLoaded && loaded >= total && elapsed >= CONFIG.minMs) {
       done();
