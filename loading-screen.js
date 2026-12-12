@@ -103,6 +103,8 @@
     if (seeded) return;
     var ready = flowers.filter(function (im) { return im.complete && im.naturalWidth; });
     if (!ready.length) return;
+    // 花の画像が揃うのを待つ（揃う前に撒くと1種類だけになる）。0.9秒で妥協する
+    if (ready.length < flowers.length && performance.now() - start < 900) return;
     seeded = true;
     var rows = 5, cols = 3;
     for (var r = 0; r < rows; r++) {
