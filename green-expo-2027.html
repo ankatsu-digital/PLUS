@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GREEN×EXPO 2027 特集 | アンカツ＋</title>
+<meta name="robots" content="noindex,nofollow">
 <meta name="description" content="2027年国際園芸博覧会 GREEN×EXPO 2027（横浜・上瀬谷）の特集ページ。開幕までのカウントダウンと最新情報をお届けします。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E">
 <script>
@@ -210,8 +211,51 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
   .hero-bg i{transform:none}
 }
 </style>
+<style>
+html.locked,html.locked body{overflow:hidden}
+#gate{position:fixed;inset:0;z-index:9999;background:linear-gradient(180deg,#eef8ff,#f4fbe9);display:grid;place-items:center;padding:24px;font-family:'Noto Sans JP',sans-serif}
+#gate .box{width:min(340px,100%);background:#fff;border-radius:20px;padding:26px 22px;box-shadow:0 16px 40px rgba(10,60,40,.15);text-align:center}
+#gate img{width:190px;margin:0 auto 14px}
+#gate p{font-size:.86rem;color:#4d6359;line-height:1.7;margin-bottom:14px}
+#gate input{width:100%;padding:.8rem 1rem;border:1px solid #cfdcd2;border-radius:12px;font-size:1rem;text-align:center;outline:none}
+#gate input:focus{border-color:#0e7a3e;box-shadow:0 0 0 3px rgba(14,122,62,.15)}
+#gate button{margin-top:12px;width:100%;padding:.9rem;border:0;border-radius:999px;background:linear-gradient(96deg,#33c7e9,#2ec26a 52%,#ee5fa6);color:#fff;font-weight:700;font-size:1rem;cursor:pointer}
+#gate .err{color:#c0264a;font-size:.8rem;min-height:1.2em;margin-top:8px}
+</style>
 </head>
 <body>
+<div id="gate">
+  <form class="box" id="gateForm">
+    <img src="logo_expo.svg" alt="GREEN×EXPO 2027">
+    <p>このページは関係者向けの限定公開です。<br>1月8日0時から一般公開します。<br>パスワードを入れてください。</p>
+    <input id="gatePass" type="password" inputmode="text" autocomplete="current-password" placeholder="パスワード" aria-label="パスワード">
+    <button type="submit">ひらく</button>
+    <div class="err" id="gateErr"></div>
+  </form>
+</div>
+<script>
+(function(){
+  var gate=document.getElementById('gate');
+  if(!gate)return;
+  var OPEN_AT = new Date('2027-01-08T00:00:00+09:00').getTime();
+  function unlock(){
+    gate.remove();
+    var m=document.querySelector('meta[name="robots"]');
+    if(m)m.remove();
+  }
+  if(Date.now()>=OPEN_AT){unlock();return;}
+  if(sessionStorage.getItem('expo2027-ok')==='1'){unlock();return;}
+  document.documentElement.classList.add('locked');
+  var f=document.getElementById('gateForm'),p=document.getElementById('gatePass'),e=document.getElementById('gateErr');
+  f.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    if(p.value.trim()==='ankatsu'){sessionStorage.setItem('expo2027-ok','1');document.documentElement.classList.remove('locked');unlock();}
+    else{e.textContent='パスワードが違います';p.value='';p.focus();}
+  });
+  p.focus();
+})();
+</script>
+
 
 <header class="hd">
   <div class="hd-in">
