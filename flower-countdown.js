@@ -26,12 +26,21 @@
       duration: 3400,        // 形成にかかる時間(ms)
       loadingMinMs: 1200,    // ローディング画面の最低表示時間(ms)。画像が速く揃っても一瞬で消えないように
       showLabel: true,       // 「あと◯日」表示
+      prefix: '',            // 見出し（例: '開幕まで'）。指定するとラベルはこの文言だけになる
+      suffix: '',            // 数字の右に添える文字（例: '日'）
       clickReplay: false,    // クリックで再生し直す
       spriteDir: null,       // 画像フォルダ。nullならJSファイルと同じ場所の sprites/ を自動で使う
                              // （ページとJSの置き場所が違っても壊れない。別の場所に置くときだけパスを指定）
       canvasId: 'flower-countdown',
       labelId: 'flower-countdown-label'
     };
+
+    // ページ側から表示の調整を渡せるようにする（例: window.FLOWER_COUNTDOWN_OPTS = {prefix:'開幕まで', suffix:'日'}）
+    if (window.FLOWER_COUNTDOWN_OPTS) {
+      Object.keys(window.FLOWER_COUNTDOWN_OPTS).forEach(function (k) {
+        CONFIG[k] = window.FLOWER_COUNTDOWN_OPTS[k];
+      });
+    }
 
     var SPRITE_FILES = {
       flowers: ['flower-sunflower.png', 'flower-tulip-red.png', 'flower-tulip-yellow.png',
@@ -119,7 +128,8 @@
     }
     if (CONFIG.showLabel) {
       var label = document.getElementById(CONFIG.labelId);
-      if (label) label.textContent = text === '0' ? '開幕！' : '開幕まで あと' + text + '日';
+      if (label) label.textContent = text === '0' ? '開幕！'
+        : (CONFIG.prefix || ('開幕まで あと' + text + '日'));
     }
 
     var spriteDir = (CONFIG.spriteDir !== null && CONFIG.spriteDir !== undefined)
@@ -194,12 +204,22 @@
     function buildScene() {
       var items = [], stems = [], flights = [];
       var n = text.length;
-      var scale = Math.min(400, (W - 160) / (n * 1.12));
+      var suffix = (text === '0') ? '' : (CONFIG.suffix || '');
+      var baseScale = Math.min(400, (W - 160) / (n * 1.12));
+      var suffixSize = Math.round(baseScale * 0.5);
+      ctx.font = '900 ' + suffixSize + 'px "Hiragino Sans","Noto Sans JP",sans-serif';
+      var suffixW = 0, gap = 0;
+      if (suffix) {
+        gap = baseScale * 0.10;
+        suffixW = ctx.measureText(suffix).width + gap;
+      }
+      var scale = Math.min(400, (W - 160 - suffixW) / (n * 1.12));
       var totalW = n * scale * 1.12;
+      var startX = (W - (totalW + suffixW)) / 2;
       for (var i = 0; i < n; i++) {
         // 日数と桁位置でシードを変える＝毎日・各桁とも花の並びが変わる
         var rand = mulberry32(parseInt(text, 10) * 100 + i * 37 + 11);
-        var ox = (W - totalW) / 2 + i * scale * 1.12 + scale * 0.06;
+        var ox = startX + i * scale * 1.12 + scale * 0.06;
         var oy = (H - scale * 1.5) / 2;
         DIGITS[text[i]].forEach(function (stroke) {
           stems.push(stroke.map(function (p) { return [ox + p[0] * scale, oy + p[1] * scale]; }));
@@ -234,7 +254,13 @@
           });
         });
       }
-      return { items: items, stems: stems, flights: flights };
+      var suffixBox = suffix ? {
+        text: suffix,
+        x: startX + totalW + gap,
+        y: H / 2,
+        size: suffixSize
+      } : null;
+      return { items: items, stems: stems, flights: flights, suffix: suffixBox };
     }
 
     var scene = null, t0 = 0;
@@ -311,6 +337,18 @@
         ctx.drawImage(it.img, -size / 2, -size / 2, size, size);
         ctx.restore();
       });
+
+      // 数字の右に添える文字（例: 日）
+      if (scene.suffix) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, (t - 0.45) / 0.35));
+        ctx.fillStyle = '#14532d';
+        ctx.font = '900 ' + Math.round(scene.suffix.size) + 'px "Hiragino Sans","Noto Sans JP",sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(scene.suffix.text, scene.suffix.x, scene.suffix.y);
+        ctx.restore();
+      }
     }
   }
 
