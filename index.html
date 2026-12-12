@@ -165,8 +165,6 @@
     .site-logo{display:flex;flex-direction:column;line-height:1;flex:1;min-width:0;cursor:pointer}
     .logo-main{font-family:var(--serif);font-size:clamp(1.2rem,3vw,1.6rem);font-weight:900;color:var(--accent);letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .logo-sub{font-size:.6rem;color:var(--text-muted);letter-spacing:.2em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    #main-nav{display:flex;align-items:center;gap:.25rem;flex-shrink:1;min-width:0;overflow-x:auto;scrollbar-width:none}
-    #main-nav::-webkit-scrollbar{display:none}
     .nav-link{padding:.4rem .75rem;font-size:.85rem;font-weight:500;color:var(--text-muted);border-radius:var(--radius);transition:background var(--tr),color var(--tr);white-space:nowrap;cursor:pointer;flex-shrink:0}
     .nav-link:hover,.nav-link.active{background:var(--accent-pale);color:var(--accent)}
     .search-box{display:flex;align-items:center;background:var(--bg-sub);border:1px solid var(--border);border-radius:20px;padding:.35rem .9rem;gap:.5rem;transition:border-color var(--tr),box-shadow var(--tr);flex-shrink:0}
@@ -195,7 +193,7 @@
     .breaking-sep{color:rgba(255,255,255,.4)}
 
     /* カテゴリ帯 */
-    #category-bar{background:var(--bg-card);border-bottom:2px solid var(--accent);overflow-x:auto;scrollbar-width:none}
+    #category-bar{background:var(--bg-card);border-bottom:2px solid var(--accent);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
     #category-bar::-webkit-scrollbar{display:none}
     .cat-list{max-width:1200px;margin:0 auto;padding:0 1.5rem;display:flex}
     .cat-btn{padding:.65rem 1.1rem;font-size:.82rem;font-weight:500;color:var(--text-muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:color var(--tr),border-color var(--tr);white-space:nowrap;cursor:pointer}
@@ -1071,16 +1069,6 @@
         <span class="logo-main">アンカツ＋</span>
         <span class="logo-sub">城下町洲本 / Sumoto city</span>
       </div>
-      <nav id="main-nav">
-        <span class="nav-link active" data-cat="all">すべて</span>
-        <span class="nav-link" data-cat="まちの話題">まちの話題</span>
-        <span class="nav-link" data-cat="イベント">イベント</span>
-        <span class="nav-link" data-cat="防災">防災</span>
-        <span class="nav-link" data-cat="インタビュー">インタビュー</span>
-        <span class="nav-link" data-cat="series">連載・特集</span>
-        <span class="nav-link" data-cat="calendar">イベントカレンダー</span>
-        <span class="nav-link" data-cat="favorites">お気に入り</span>
-      </nav>
       <div class="search-box">
         <input id="search-input" type="search" placeholder="記事を検索..." />
       </div>
@@ -1485,20 +1473,56 @@
      実際のピクセル幅を計測してWeb Animations APIで動かす方式に変更。 */
   var _breakingAnim = null;
   var BREAKING_SPEED_PX_PER_SEC = 60; /* 流れる速さ（大きいほど速い） */
+  var _breakingHtml = '';   /* 速報1セット分のHTML */
+  var _breakingSetW = 0;    /* 1セット分の実測幅（次のセットまでの間隔を含む） */
+  var _breakingCopies = 0;  /* いま入れているセット数 */
+  var _breakingViewW = 0;   /* 前回計測した表示幅 */
+
+  /* 速報文を差し替える（呼び出し側は1セット分のHTMLを渡す） */
+  function setBreakingHtml(html){
+    _breakingHtml = html || '';
+    _breakingSetW = 0;
+    _breakingCopies = 0;
+    runBreakingMarquee();
+  }
 
   function runBreakingMarquee(){
     var inner = document.getElementById('breaking-inner');
-    if(!inner) return;
-    if(_breakingAnim){ try{ _breakingAnim.cancel(); }catch(e){} _breakingAnim=null; }
-    /* breaking-innerの中身は同じ内容を2セット連結してある（html+html）ので、
-       全体幅の半分＝1セット分の実測幅だけ動かせば継ぎ目なくループできる */
-    var halfWidth = inner.scrollWidth / 2;
-    if(!halfWidth || !isFinite(halfWidth)) return;
-    var duration = Math.max(4000, (halfWidth / BREAKING_SPEED_PX_PER_SEC) * 1000);
+    if(!inner || !_breakingHtml) return;
+    var sc = inner.parentElement;
+    var viewW = sc ? sc.clientWidth : 0;
+    if(!viewW) return; /* 非表示のあいだは計測できないので、表示された時に流す */
+    _breakingViewW = viewW;
+
+    if(!_breakingCopies){
+      /* まず2セット入れて「1セット分の幅」を実測する */
+      inner.innerHTML = _breakingHtml + _breakingHtml;
+      _breakingCopies = 2;
+      var kids = inner.children;
+      var half = kids.length / 2;
+      if(!half) return;
+      _breakingSetW = kids[half].offsetLeft - kids[0].offsetLeft;
+      if(!_breakingSetW || !isFinite(_breakingSetW)) _breakingSetW = inner.scrollWidth / 2;
+      if(!_breakingSetW || !isFinite(_breakingSetW)) return;
+    }
+
+    /* 画面幅より短いと切れ目でスキマが出るので、足りない分はセットを増やす */
+    var need = Math.ceil((viewW + _breakingSetW) / _breakingSetW);
+    need = Math.max(2, Math.min(need, 10));
+    if(need > _breakingCopies){
+      var buf = '';
+      for(var i = 0; i < need; i++) buf += _breakingHtml;
+      inner.innerHTML = buf;
+      _breakingCopies = need;
+    }
+
+    if(_breakingAnim){ try{ _breakingAnim.cancel(); }catch(e){} _breakingAnim = null; }
+    var duration = Math.max(6000, (_breakingSetW / BREAKING_SPEED_PX_PER_SEC) * 1000);
     inner.style.transform = 'translateX(0px)';
-    if(typeof inner.animate !== 'function') return; /* Web Animations API非対応ブラウザは静止表示のまま */
+    if(typeof inner.animate !== 'function') return; /* Web Animations API非対応は静止表示 */
+    /* ちょうど1セット分だけ動かすと、次のセットが元の位置に来て継ぎ目なくループする */
     _breakingAnim = inner.animate(
-      [ { transform:'translateX(0px)' }, { transform:'translateX(-'+halfWidth+'px)' } ],
+      [ { transform:'translateX(0px)' }, { transform:'translateX(-'+_breakingSetW+'px)' } ],
       { duration:duration, iterations:Infinity, easing:'linear' }
     );
   }
@@ -1507,12 +1531,22 @@
   window.addEventListener('resize', function(){
     clearTimeout(_breakingResizeTimer);
     _breakingResizeTimer = setTimeout(function(){
-      if(!document.getElementById('breaking-bar').classList.contains('hidden')) runBreakingMarquee();
+      var bar = document.getElementById('breaking-bar');
+      if(!bar || bar.classList.contains('hidden')) return;
+      var inner = document.getElementById('breaking-inner');
+      var sc = inner && inner.parentElement;
+      var viewW = sc ? sc.clientWidth : 0;
+      /* 幅が変わった時だけ作り直す（スマホのURLバー伸縮で頭出しに戻るのを防ぐ） */
+      if(!viewW || Math.abs(viewW - _breakingViewW) < 8) return;
+      runBreakingMarquee();
     }, 250);
   });
   /* Webフォント読み込み完了後にも文字幅が変わるため再計測 */
   if(document.fonts && document.fonts.ready){
-    document.fonts.ready.then(function(){ runBreakingMarquee(); }).catch(function(){});
+    document.fonts.ready.then(function(){
+      _breakingSetW = 0; _breakingCopies = 0; /* 文字幅が変わるので測り直す */
+      runBreakingMarquee();
+    }).catch(function(){});
   }
 
   async function loadBreaking(){
@@ -1529,7 +1563,7 @@
       if(cfg.breakingItems&&cfg.breakingItems.length){
         var items=cfg.breakingItems;
         var html=items.map(function(t){return '<span class="breaking-item">'+stripEmoji(t)+'</span><span class="breaking-sep">◆</span>';}).join('');
-        document.getElementById('breaking-inner').innerHTML=html+html;
+        setBreakingHtml(html);
       } else {
         setDefaultBreaking();
       }
@@ -1540,8 +1574,7 @@
   function setDefaultBreaking(){
     var defaults=['洲本市の空き家活用プロジェクト始動','洲本城下町ウォーキングマップ完成、市役所で無料配布中','特区構想「生涯活躍のまち」認定申請、来月審査へ','商店街の若手経営者グループが新カフェをオープン予定'];
     var html=defaults.map(function(t){return '<span class="breaking-item">'+stripEmoji(t)+'</span><span class="breaking-sep">◆</span>';}).join('');
-    document.getElementById('breaking-inner').innerHTML=html+html;
-    runBreakingMarquee();
+    setBreakingHtml(html);
   }
 
   /* ---- メンテナンス状態チェック（settings/maintenance を参照） ---- */
@@ -3218,7 +3251,10 @@
       header.style.display = '';
       footer.style.display = '';
       miniHeader.style.display = 'none';
-      if(breaking) breaking.classList.contains('hidden') || (breaking.style.display = '');
+      if(breaking && !breaking.classList.contains('hidden')){
+        breaking.style.display = '';
+        runBreakingMarquee(); /* 表示に戻したら流し直す */
+      }
     }
   }
   // 特設ページ以外に移動した時に、ヘッダー/フッターを通常状態へ戻す
