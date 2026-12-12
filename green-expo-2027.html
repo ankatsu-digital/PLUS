@@ -40,6 +40,9 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
 .nav a:hover{border-color:var(--green);color:var(--green)}
 .brand{font-family:var(--head);font-weight:900;font-size:1.7rem;letter-spacing:.02em;color:#111;white-space:nowrap}
 .brand b{color:var(--green)}
+.hd-menu{display:none;width:40px;height:40px;border:0;background:none;cursor:pointer;margin-left:.35rem;padding:0;place-items:center}
+.hd-menu span{display:block;width:22px;height:2px;background:#123a2a;border-radius:2px;margin:2.6px 0;transition:transform .2s,opacity .2s}
+.mnav{display:none}
 
 /* ===== hero ===== */
 .hero{position:relative;min-height:min(72vh,600px);overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between}
@@ -50,7 +53,10 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:
   linear-gradient(180deg,rgba(255,255,255,.82) 0%,rgba(255,255,255,.35) 38%,rgba(255,255,255,0) 62%),
   linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,0) 60%)}
-.hero-main{max-width:1240px;width:100%;margin:0 auto;padding:3.2rem 1.5rem 0;display:grid;grid-template-columns:1fr auto;gap:2rem;align-items:start}
+.hero-main{max-width:1240px;width:100%;margin:0 auto;padding:3.2rem 1.5rem 0;display:grid;grid-template-columns:1fr auto;grid-template-areas:"pill cd" "copy cd";grid-template-rows:auto auto;column-gap:2rem;row-gap:0;align-items:start}
+.pill{grid-area:pill;justify-self:start}
+.hero-copy{grid-area:copy}
+.cd{grid-area:cd}
 .pill{display:inline-block;background:var(--green);color:#fff;font-weight:700;font-size:.95rem;padding:.3rem 1.4rem;border-radius:99px;box-shadow:0 4px 14px rgba(14,122,62,.25)}
 .h1{font-family:var(--head);font-weight:900;color:var(--green);font-size:clamp(1.7rem,4.6vw,3.3rem);line-height:1.1;letter-spacing:-.01em;margin:1rem 0 .4rem;white-space:nowrap;text-shadow:0 2px 0 rgba(255,255,255,.8),0 6px 24px rgba(255,255,255,.7)}
 .h1 span{font-size:.8em;margin:0 .05em}
@@ -63,6 +69,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
 #flower-countdown-label{font-family:var(--head);color:var(--green-d);font-size:clamp(.85rem,1.6vw,.98rem);font-weight:900;letter-spacing:.16em;line-height:1.3;margin:0 0 .1rem}
 .cd-sub{margin-top:.5rem;display:flex;justify-content:center;gap:.5rem;font-weight:700;font-size:.85rem;color:#124d3a}
 .cd-sub span{background:#fff;padding:.25rem .7rem;border-radius:99px;font-variant-numeric:tabular-nums}
+.cd-num{display:none}
+.deco{display:none}
 .cd-fx{position:absolute;inset:-20px;pointer-events:none;overflow:visible}/* ← エフェクト用レイヤー（キラキラ等をここに追加） */
 .cd-msg{font-family:var(--head);font-weight:900;font-size:clamp(2rem,5vw,3.2rem);color:var(--green);padding:2rem 0}
 
@@ -96,6 +104,9 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
 .tbl dl{display:grid;grid-template-columns:7em 1fr;gap:.2rem 1rem;padding:1rem 0;border-bottom:1px solid #e3ebe5}
 .tbl dl:last-child{border:0}
 .tbl dt{font-weight:700;color:var(--green)}
+.tbl dt .ic{display:none}
+.info-side{text-align:center}
+.info-logo{max-width:300px;margin:0 auto 1.5rem}
 .btn{display:inline-flex;align-items:center;gap:.5rem;background:var(--grad);color:#fff;font-weight:900;padding:.9rem 2rem;border-radius:99px;box-shadow:0 8px 20px rgba(56,178,77,.35);transition:transform .2s;text-shadow:0 1px 2px rgba(0,0,0,.25)}
 .btn:hover{transform:translateY(-2px)}
 .news{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
@@ -111,39 +122,85 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
 
 @media(max-width:1000px){
   .nav{display:none}.brand{margin-left:auto}
-  .hero-main{grid-template-columns:1fr}
-  .cd{order:-1;justify-self:end;margin:0 0 .8rem}
+  .hero-main{grid-template-columns:1fr;grid-template-areas:"cd" "pill" "copy";row-gap:.3rem}
+  .cd{justify-self:end;margin:0 0 .4rem}
   .quick{grid-template-columns:repeat(2,1fr)}
   .grid3,.news{grid-template-columns:1fr 1fr}
   .info{grid-template-columns:1fr}
 }
 @media(max-width:600px){
-  :root{--hh:60px}
-  .hd-logo img{height:38px}.brand{font-size:1.3rem}
-  .quick{grid-template-columns:1fr 1fr;gap:.65rem}
-  .qc{padding:.7rem .75rem;gap:.4rem;border-radius:14px;align-items:flex-start}
-  .qc-img{display:none}
-  .qc h3{font-size:.95rem;line-height:1.35;letter-spacing:0;word-break:auto-phrase}
-  .qc p{font-size:.8rem;line-height:1.55}
-  .qc{min-height:96px}
-  .qc-go{margin-left:auto;align-self:center}
-  .credit{position:static;display:block;margin:.6rem auto 0;width:max-content;background:rgba(0,0,0,.35)}
-  .grid3,.news{grid-template-columns:1fr}
-  .cd{min-width:0;width:min(54vw,190px);padding:.5rem .5rem .55rem;border-radius:16px;margin:0 .1rem 1rem 0}
+  :root{--hh:56px}
+  /* ---- header：空に溶け込む細いバー ---- */
+  .hd{background:linear-gradient(180deg,#eef8ff 0%,rgba(238,248,255,.92) 70%,rgba(238,248,255,.72));border-bottom:0;box-shadow:none}
+  .hd-in{padding:0 .85rem;gap:.4rem}
+  .hd-logo img{height:30px}
+  .brand{font-size:1.24rem;margin-left:auto}
+  .hd-menu{display:grid}
+  .mnav{display:block;position:fixed;inset:0;z-index:80;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(var(--hh) + .6rem) 1.4rem 2rem;opacity:0;pointer-events:none;transition:opacity .22s}
+  .mnav.open{opacity:1;pointer-events:auto}
+  .mnav[hidden]{display:none}
+  .mnav a{display:block;font-family:var(--head);font-weight:900;font-size:1.15rem;color:#14405a;padding:.95rem .2rem;border-bottom:1px solid rgba(14,122,62,.14)}
+  .mnav a:last-child{border-bottom:0}
+  .mnav-close{position:absolute;top:calc(var(--hh) - 4px);right:.7rem;width:40px;height:40px;border:0;background:none;font-size:1.6rem;line-height:1;color:#123a2a;cursor:pointer}
+
+  /* ---- hero：空色のグラデーション＋会場写真 ---- */
   .hero{min-height:0}
-  .hero-main{padding:1rem 1rem 0}
-  .hero-main>div:first-child{background:rgba(255,255,255,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:20px;padding:1.05rem 1.05rem 1.15rem;box-shadow:0 10px 30px rgba(10,60,40,.10)}
-  .hero-main>div:first-child .pill{margin-bottom:.2rem}
-  .sub{font-size:1rem}
-  .lead{font-size:.98rem;line-height:1.8}
+  .hero::before{background:
+    linear-gradient(180deg,#e7f6ff 0,#e9f7ff 250px,rgba(233,247,255,.96) 295px,rgba(240,250,255,.8) 325px,rgba(250,253,255,.45) 355px,rgba(255,255,255,.12) 380px,rgba(255,255,255,0) 405px)}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(246,250,242,0),var(--paper))}
+  .hero-main{padding:.35rem .9rem 0;column-gap:.5rem;row-gap:0}
+  .pill{font-size:.72rem;padding:.24rem .85rem;box-shadow:0 3px 10px rgba(14,122,62,.22)}
+  .h1{font-family:var(--head);font-weight:900;color:#fff;-webkit-text-stroke:2px var(--green);paint-order:stroke fill;text-shadow:0 4px 0 rgba(14,122,62,.28),0 0 20px rgba(255,255,255,.98);font-size:clamp(1.72rem,9.4vw,2.4rem);line-height:1.12;margin:.55rem 0 .35rem}
+  .sub{font-size:.98rem;text-shadow:0 0 12px #fff,0 0 5px #fff}
+  .lead{font-size:.82rem;line-height:1.9;margin:.7rem auto 0;max-width:100%;text-align:center;font-weight:500}
+
+  /* ---- カウントダウン：右上に数字だけ ---- */
+  .cd{background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;width:auto;padding:0;border-radius:0;justify-self:end;margin:0 0 .2rem;text-align:right}
+  #flower-countdown,#flower-countdown-label{display:none}
+  .cd-num{display:block;position:relative;padding-right:.1rem}
+  .cd-spark{position:absolute;left:-22px;top:2px;width:26px;height:24px}
+  .cd-pre{display:block;font-family:var(--head);font-weight:900;font-size:.76rem;letter-spacing:.26em;margin-right:-.26em;color:#0b3d2a;text-shadow:0 1px 0 #fff,0 0 10px rgba(255,255,255,.95)}
+  .cd-row{display:flex;align-items:flex-end;justify-content:flex-end;gap:.18rem;margin-top:-.06rem}
+  .cd-num b{font-family:var(--head);font-weight:900;font-style:italic;font-size:clamp(2.9rem,13vw,3.5rem);line-height:1;color:#0e7a3e;letter-spacing:-.03em;text-shadow:0 2px 0 #fff,0 0 18px rgba(255,255,255,.95)}
+  .cd-unit{font-family:var(--head);font-weight:900;font-size:1.05rem;color:#0b3d2a;margin-bottom:.16em;text-shadow:0 1px 0 #fff}
+  .cd.is-open .cd-num,.cd.is-end .cd-num{display:none}
+  .cd-sub{margin-top:.3rem}
+
+  /* ---- 4枚のカード：写真つき2×2 ---- */
+  .quick{grid-template-columns:1fr 1fr;gap:.55rem;padding:0 .8rem 0;margin-top:7.6rem}
+  .qc{display:grid;grid-template-columns:48px 1fr auto;grid-template-areas:"img t go" "img p go";grid-template-rows:auto auto;column-gap:.42rem;align-items:center;background:rgba(255,255,255,.97);border-radius:14px;padding:.6rem .5rem;box-shadow:0 8px 22px rgba(10,60,40,.18);min-height:0}
+  .qc-img{grid-area:img;display:block;width:48px;height:48px;border-radius:10px}
+  .qc h3{grid-area:t;font-size:.78rem;line-height:1.3;letter-spacing:-.02em}
+  .qc p{grid-area:p;font-size:.6rem;line-height:1.5;margin-top:.1rem;color:#4d6359}
+  .qc-go{grid-area:go;width:17px;height:17px;font-size:.62rem;border-color:#c9d5ce}
+  .credit{position:static;display:block;margin:.7rem auto .2rem;width:max-content;background:rgba(0,0,0,.32);font-size:.64rem}
+  .dots{display:none}
+
+  /* ---- 開催概要：淡いグリーンのパネル ---- */
+  .band{background:linear-gradient(180deg,#f7fceb 0%,#eef8da 55%,#e7f5cf 100%)}
+  #info{padding:1.4rem .95rem 3.2rem;position:relative;overflow:hidden}
+  #info>h2,#info>p.intro{display:none}
+  #info .info{grid-template-columns:102px 1fr;column-gap:.8rem;row-gap:.2rem;align-items:center}
+  #info .tbl{background:none;box-shadow:none;border-radius:0;padding:0 0 0 .8rem;border-left:1px solid rgba(14,122,62,.22)}
+  #info .tbl dl{grid-template-columns:1fr;gap:0;padding:.22rem 0;border:0}
+  #info .tbl dl:first-child{display:none}
+  #info .tbl dt{font-size:.7rem;color:#0e7a3e;display:flex;align-items:center;gap:.28rem;line-height:1.4}
+  #info .tbl dt .ic{width:13px;height:13px;flex:none;display:inline-block}
+  #info .tbl dd{font-size:.78rem;font-weight:700;line-height:1.45;color:#17332a;white-space:nowrap}
+  #info .info-side{display:contents}
+  #info .info-logo{grid-column:1;grid-row:1;width:100%;max-width:102px;margin:0;align-self:center}
+  #info .btn{grid-column:1/-1;grid-row:2;width:100%;justify-content:center;margin-top:1.1rem;padding:.95rem 1rem;font-size:1rem;border-radius:999px;background:linear-gradient(96deg,#33c7e9 0%,#2ec26a 52%,#ee5fa6 100%);box-shadow:0 10px 24px rgba(47,191,107,.35)}
+  .deco{display:block;position:absolute;bottom:-14px;width:74px;height:auto;opacity:.85;pointer-events:none;filter:drop-shadow(0 4px 10px rgba(10,60,40,.12))}
+  .deco-l{left:-18px;transform:rotate(-18deg)}
+  .deco-r{right:-16px;transform:rotate(14deg)}
+
   .sec{padding:2.6rem 1.1rem}
   .grid3{gap:1.1rem}
+  .grid3,.news{grid-template-columns:1fr}
   .tile .ph{aspect-ratio:16/10}
   .tile .b{padding:.9rem 1rem 1.1rem}
   .tile h3{font-size:1rem}
   .tile p{font-size:.86rem}
-  #flower-countdown{width:100%}
-  .h1{font-size:clamp(1.55rem,7.4vw,2.1rem)}
   .tbl dl{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){
@@ -167,8 +224,17 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
       <a href="#news">最新情報</a>
     </nav>
     <a class="brand" href="index.html" aria-label="アンカツ＋ トップへ">アンカツ<b>＋</b></a>
+    <button class="hd-menu" id="menuBtn" aria-label="メニューを開く" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
   </div>
 </header>
+<div class="mnav" id="mnav" hidden>
+  <button class="mnav-close" id="mnavClose" aria-label="メニューを閉じる">&times;</button>
+  <a href="#top">特集トップ</a>
+  <a href="#highlights">見どころ</a>
+  <a href="#info">開催概要</a>
+  <a href="#yokohama">横浜の魅力</a>
+  <a href="#news">最新情報</a>
+</div>
 
 <main id="top">
 <section class="hero">
@@ -179,8 +245,8 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
   </div>
 
   <div class="hero-main">
-    <div>
-      <span class="pill">2027年国際園芸博覧会 特集</span>
+    <span class="pill">2027年国際園芸博覧会 特集</span>
+    <div class="hero-copy">
       <h1 class="h1">GREEN<span>×</span>EXPO 2027</h1>
       <p class="sub">― みどりでつながる、未来の横浜 ―</p>
       <p class="lead">花と緑がつなぐ、いのちと暮らしの未来。<br>アンカツ＋が、GREEN×EXPO 2027の魅力をお届けします。</p>
@@ -192,6 +258,11 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
          動作確認は URL に ?d=66 のように付けると任意の数字で表示できます。 -->
     <div class="cd" id="cd" data-target="2027-03-19T00:00:00+09:00" data-end="2027-09-26T23:59:59+09:00">
       <div class="cd-fx" id="cdFx" aria-hidden="true"></div>
+      <div class="cd-num" aria-hidden="true">
+        <svg class="cd-spark" viewBox="0 0 40 34" fill="none" stroke="#a9cd2f" stroke-width="2.6" stroke-linecap="round"><path d="M7 5v9M2.5 9.5h9"/><path d="M28 2v6M25 5h6"/><path d="M30 21l6 6M33 19l3 3"/></svg>
+        <span class="cd-pre">開幕まであと</span>
+        <div class="cd-row"><b id="cdDays">--</b><span class="cd-unit">日</span></div>
+      </div>
       <div id="flower-countdown-label"></div>
       <canvas id="flower-countdown" width="1000" height="700" role="img" aria-label="開幕までの日数（花文字）"></canvas>
       <div class="cd-sub" id="cdSub" aria-hidden="true" style="display:none">
@@ -228,14 +299,16 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
   <div class="info">
     <div class="tbl">
       <dl><dt>名称</dt><dd>2027年国際園芸博覧会（GREEN×EXPO 2027）</dd></dl>
-      <dl><dt>開催期間</dt><dd>2027年3月19日（金）〜 9月26日（日）</dd></dl>
-      <dl><dt>開催場所</dt><dd>横浜・上瀬谷</dd></dl>
+      <dl><dt><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>開催期間</dt><dd>2027年3月19日（金）〜9月26日（日）</dd></dl>
+      <dl><dt><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>開催場所</dt><dd>横浜・上瀬谷</dd></dl>
     </div>
-    <div style="text-align:center">
-      <img src="https://upload.wikimedia.org/wikipedia/commons/b/b7/Expo_2027.svg" alt="GREEN×EXPO 2027 ロゴ" style="max-width:300px;margin:0 auto 1.5rem">
+    <div class="info-side">
+      <img class="info-logo" src="https://upload.wikimedia.org/wikipedia/commons/b/b7/Expo_2027.svg" alt="GREEN×EXPO 2027 ロゴ">
       <a class="btn" href="https://www.expo2027yokohama.jp/" target="_blank" rel="noopener">公式サイトを見る ↗</a>
     </div>
   </div>
+  <img class="deco deco-l" src="sprites/flower-tulip-yellow.png" alt="">
+  <img class="deco deco-r" src="sprites/leaf-2.png" alt="">
 </section>
 </div>
 
@@ -258,6 +331,21 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
 </footer>
 
 <script>
+/* ===== スマホ用メニュー ===== */
+(function(){
+  var b=document.getElementById('menuBtn'),m=document.getElementById('mnav'),c=document.getElementById('mnavClose');
+  if(!b||!m)return;
+  function open(v){
+    if(v){m.hidden=false;requestAnimationFrame(function(){m.classList.add('open')})}
+    else{m.classList.remove('open');setTimeout(function(){if(!m.classList.contains('open'))m.hidden=true},220)}
+    b.setAttribute('aria-expanded',v?'true':'false');
+  }
+  b.addEventListener('click',function(){open(m.hidden)});
+  c&&c.addEventListener('click',function(){open(false)});
+  m.addEventListener('click',function(e){if(e.target.closest('a'))open(false)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)open(false)});
+})();
+
 /* ===== hero slideshow ===== */
 (function(){
   var imgs=[].slice.call(document.querySelectorAll('#heroBg i')),dots=document.getElementById('heroDots'),cur=0,t;
@@ -278,8 +366,10 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offs
   var cd=document.getElementById('cd');
   var start=new Date(cd.dataset.target),end=new Date(cd.dataset.end);
   var p2=function(n){return n<10?'0'+n:''+n};
+  var cdNum=document.getElementById('cdDays');
   function tick(){
     var now=new Date(),diff=start-now;
+    if(diff>0&&cdNum)cdNum.textContent=Math.floor(diff/864e5);
     if(diff<=0){
       cd.classList.add(now<=end?'is-open':'is-end');
       document.getElementById('cdSub').style.display='none';
