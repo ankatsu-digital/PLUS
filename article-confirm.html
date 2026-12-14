@@ -37,22 +37,22 @@
     #pv-sheet .pv-note{font-size:.7rem;color:var(--muted);letter-spacing:.08em;margin-bottom:1.2rem}
     .preview,#body-ed{border:1.5px solid var(--border);border-radius:6px;padding:1rem;font-size:.95rem;line-height:1.9;overflow-y:auto;max-height:70vh;min-height:120px;background:#fff}
     .preview img,#body-ed img{max-width:100%;height:auto}
-    .preview h2,#body-ed h2{border:none;padding:0;font-family:var(--serif);font-size:1.2rem;margin:1em 0 .4em}
-    .preview h3,#body-ed h3{font-size:1.05rem;margin:1em 0 .3em;color:var(--accent)}
-    .preview img,#body-ed img{display:block}
-    .preview figure,#body-ed figure{margin:1.6em 0}
+    .no-art-css h2{border:none;padding:0;font-family:var(--serif);font-size:1.2rem;margin:1em 0 .4em}
+    .no-art-css h3{font-size:1.05rem;margin:1em 0 .3em;color:var(--accent)}
+    .no-art-css img{display:block}
+    .no-art-css figure{margin:1.6em 0}
     /* 記事本文の見た目（サイト本体の .article-body と揃える） */
-    :where(.preview,#body-ed) p{margin:0 0 1.4em}
-    :where(.preview,#body-ed) table{width:100%;border-collapse:collapse;font-size:.88rem;margin:1.4em 0}
-    :where(.preview,#body-ed) th{background:var(--accent);color:#fff;padding:.7rem .9rem;text-align:left;font-weight:700;border:none}
-    :where(.preview,#body-ed) td{padding:.7rem .9rem;border-bottom:1px solid var(--border);vertical-align:top}
-    :where(.preview,#body-ed) tr:nth-child(even) td{background:#f3f1ec}
-    :where(.preview,#body-ed) ul,:where(.preview,#body-ed) ol{margin:0 0 1.4em 1.5em}
-    :where(.preview,#body-ed) li{margin-bottom:.4em}
-    :where(.preview,#body-ed) blockquote{background:var(--pale);border-left:4px solid var(--accent);padding:1rem 1.5rem;margin:1.5em 0;color:var(--muted)}
-    :where(.preview,#body-ed) a{color:var(--accent);text-decoration:underline}
-    :where(.preview,#body-ed) hr{border:none;border-top:1px solid var(--border);margin:2em 0}
-    :where(.preview,#body-ed) h2{padding-left:.8em;border-left:4px solid var(--accent)}
+    .no-art-css p{margin:0 0 1.4em}
+    .no-art-css table{width:100%;border-collapse:collapse;font-size:.88rem;margin:1.4em 0}
+    .no-art-css th{background:var(--accent);color:#fff;padding:.7rem .9rem;text-align:left;font-weight:700;border:none}
+    .no-art-css td{padding:.7rem .9rem;border-bottom:1px solid var(--border);vertical-align:top}
+    .no-art-css tr:nth-child(even) td{background:#f3f1ec}
+    .no-art-css ul,.no-art-css ol{margin:0 0 1.4em 1.5em}
+    .no-art-css li{margin-bottom:.4em}
+    .no-art-css blockquote{background:var(--pale);border-left:4px solid var(--accent);padding:1rem 1.5rem;margin:1.5em 0;color:var(--muted)}
+    .no-art-css a{color:var(--accent);text-decoration:underline}
+    .no-art-css hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+    .no-art-css h2{padding-left:.8em;border-left:4px solid var(--accent)}
     .thumb{width:100%;max-height:260px;object-fit:cover;border-radius:6px;margin-bottom:1rem}
     .hint{font-size:.76rem;color:var(--light);margin-top:.3rem}
     .hidden{display:none}
@@ -111,7 +111,7 @@
         <p id="pv-title" style="font-family:var(--serif);font-size:1.7rem;font-weight:900;line-height:1.5"></p>
         <img id="pv-thumb" class="thumb hidden" alt="" />
         <div id="article-style"></div>
-        <div class="preview page" id="pv-body"></div>
+        <div class="preview page no-art-css" id="pv-body"></div>
       </div>
     </div>
     <div class="card" id="pv-choose">
@@ -139,7 +139,7 @@
           <button type="button" onclick="addLink()">リンク</button>
           <button type="button" onclick="cmd('undo')">元に戻す</button>
         </div>
-        <div id="body-ed" contenteditable="true"></div>
+        <div id="body-ed" class="no-art-css" contenteditable="true"></div>
       </div>
       <div style="margin-top:1rem">
         <label>編集部へのメモ（任意）</label>
@@ -251,6 +251,13 @@ function closeRealPage() {
   show('pv-real', false);
   show('pv-sheet', true);
 }
+function setArtCss_(on) {
+  ['pv-body','body-ed'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (on) el.classList.remove('no-art-css'); else el.classList.add('no-art-css');
+  });
+}
 function applyArticleStyle_(css) {
   if (!css) return;
   document.getElementById('article-style').innerHTML = css;
@@ -320,8 +327,10 @@ async function load() {
       try { if (_css) localStorage.setItem(_key, _css); } catch (e) {}
     }
     applyArticleStyle_(_css);
+    setArtCss_(!!_css);
   } else {
     applyArticleStyle_(styleTags_(_bodyHtml));
+    setArtCss_(true);
   }
 
   $('pv-head').textContent = (r.company ? r.company + ' 様　' : '') + '記事のご確認';
