@@ -162,6 +162,7 @@
         <label>理由（例：イベントの告知で、この日でないと間に合わない）</label>
         <textarea id="d-reason" rows="2"></textarea>
       </div>
+      <div id="chk-box" class="hidden" style="margin:1rem 0 .2rem"></div>
       <div class="row" style="margin-top:1.2rem">
         <button class="btn sub" onclick="save(false)">一時保存</button>
         <button class="btn" id="b-submit" onclick="save(true)">この内容で提出する</button>
@@ -222,7 +223,7 @@ async function articleStyleFromFS_(slug, title) {
     return styleTags_((doc.fields.body || {}).stringValue || '');
   } catch (e) { return ''; }
 }
-var PV_REC = null;
+var PV_REC = null, PV_LAST_TITLE = '', PV_LAST_BODY = '';
 async function articleDocFromFS_(slug, title) {
   var q;
   if (slug) {
@@ -335,6 +336,8 @@ async function load() {
 
   $('pv-head').textContent = (r.company ? r.company + ' 様　' : '') + '記事のご確認';
   $('pv-title').textContent = src.title || '';
+  PV_LAST_TITLE = src.title || '';
+  PV_LAST_BODY = src.body || '';
   $('pv-body').innerHTML = src.body || '';
   if ((r.snapshot && r.snapshot.thumbnail) || src.thumbnail) {
     $('pv-thumb').src = (r.snapshot && r.snapshot.thumbnail) || src.thumbnail;
@@ -474,8 +477,106 @@ async function invalidateLink() {
   } catch (e) { pageMsg('err', e.message); }
 }
 
+var CHK_OK = false, CHK_RUNNING = false;
+var GAS_PROOFREAD = 'https://script.google.com/macros/s/AKfycbyK9Q9uV7HZieT8CdjBc08Y6x7kx_d_e1DGPSrLk3ISAiZB0Mqm7g1OVGC1fZgEEi6kXQ/exec';
+var GAS_SECRET = 'aK9x!mQ2vR7pL4wZ8nB1sT6yU3dF0hJ5';
+
+function stripTags_(h) { return String(h || '').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+function ruleChecks_(title, body) {
+  var out = [], text = stripTags_(body);
+  function add(level, label, detail) { out.push({ level: level, label: label, detail: detail }); }
+
+  if (!/PR|広告|提供|プロモーション/i.test(text)) add('warn', 'PR表記', '「PR」「提供」などの表記が見つかりません');
+  if (/©|画像提供|クレジット/.test(text) === false) add('warn', 'クレジット', '画像のクレジット表記が見つかりません');
+
+  var half = text.match(/[\uFF61-\uFF9F]+/g);
+  if (half) add('warn', '半角カナ', half.slice(0, 5).join(' / '));
+
+  var priceNoYen = text.match(/\d[\d,]*\s*(?![円%])/g);
+  if (/価格|料金/.test(text) && !/円/.test(text)) add('warn', '価格の単位', '「円」が付いていない価格があります');
+  if (/価格|料金/.test(text) && !/税込|税抜/.test(text)) add('warn', '税の表記', '「税込」「税抜」が見つかりません');
+
+  var dbl = text.match(/[^\s]\s{2,}[^\s]/g);
+  if (dbl) add('info', '余分な空白', dbl.length + 'か所');
+
+  var sonkei = text.match(/させていただ/g);
+  if (sonkei && sonkei.length >= 2) add('info', '二重敬語っぽい表現', '「させていただ」' + sonkei.length + 'か所');
+
+  var noAlt = (body.match(/<img\b[^>]*>/g) || []).filter(function (t) { return !/\balt\s*=/.test(t); });
+  if (noAlt.length) add('warn', '画像の代替テキスト', noAlt.length + '枚に alt がありません');
+
+  var bad = 0, tables = body.match(/<table[\s\S]*?<\/table>/gi) || [];
+  tables.forEach(function (t) {
+    var rows = t.match(/<tr[\s\S]*?<\/tr>/gi) || [], counts = {};
+    rows.forEach(function (r) {
+      var c = (r.match(/<t[dh]\b/gi) || []).length;
+      if (c) counts[c] = (counts[c] || 0) + 1;
+    });
+    if (Object.keys(counts).length > 1) bad++;
+  });
+  if (bad) add('warn', '表の列数', bad + '個の表で列数がそろっていません');
+
+  var links = body.match(/href="(https?:\/\/[^"]+)"/g) || [];
+  if (links.length) add('info', 'リンク', links.length + '本（開けるかは提出後にまとめて確認します）');
+
+  return out;
+}
+
+async function aiCheck_(title, body) {
+  try {
+    var r = await fetch(GAS_PROOFREAD, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ type: 'admin_proofread', secret: GAS_SECRET, title: title, body: body })
+    });
+    return await r.json();
+  } catch (e) { return null; }
+}
+
+function renderCheck_(items, ai) {
+  var box = document.getElementById('chk-box');
+  var html = '<div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:.9rem 1rem;font-size:.85rem;color:#856404">'
+    + '<b>🔍 提出前の自動チェック</b>';
+  if (!items.length && !(ai && ai.hasIssues)) {
+    html += '<div style="margin-top:.4rem">✅ 気になる点は見つかりませんでした。もう一度押すと提出します。</div>';
+  } else {
+    if (items.length) {
+      html += '<div style="margin-top:.5rem">';
+      items.forEach(function (it) {
+        var mark = it.level === 'warn' ? '⚠️' : '・';
+        html += mark + ' <b>' + esc(it.label) + '</b>：' + esc(it.detail || '') + '<br>';
+      });
+      html += '</div>';
+    }
+    if (ai && ai.hasIssues && ai.issueSummary) {
+      html += '<div style="margin-top:.6rem;padding-top:.6rem;border-top:1px dashed #d9b84a"><b>✍️ 文章の指摘（AI）</b><br>'
+        + esc(ai.issueSummary).replace(/\n/g, '<br>') + '</div>';
+    }
+    html += '<div style="margin-top:.5rem;color:#7a5c00">直すところがなければ、もう一度「この内容で提出する」を押してください。</div>';
+  }
+  html += '</div>';
+  box.innerHTML = html;
+  show('chk-box', true);
+}
+
+async function runChecks_() {
+  if (CHK_RUNNING) return;
+  CHK_RUNNING = true;
+  var title = ST.mode === 'edit' ? $('e-title').value : (PV_LAST_TITLE || '');
+  var body = ST.mode === 'edit' ? $('body-ed').innerHTML : (PV_LAST_BODY || '');
+  pageMsg('', '');
+  show('chk-box', true);
+  document.getElementById('chk-box').innerHTML = '<div style="font-size:.85rem;color:var(--muted)">🔍 チェックしています…</div>';
+  var items = ruleChecks_(title, body);
+  var ai = await aiCheck_(title, body);
+  renderCheck_(items, ai);
+  CHK_OK = true;
+  CHK_RUNNING = false;
+}
+
 async function save(submit) {
   if (ST.mode === 'view') return;
+  if (submit && !CHK_OK) { await runChecks_(); return; }
   if (submit && !ST.picked.length) { pageMsg('err', '掲載希望日を1つ以上選んでください'); return; }
   var p = { dates: ST.picked, firstRequired: $('d-first').checked, reason: $('d-reason').value };
   if (ST.mode === 'edit') {
