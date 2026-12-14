@@ -29,6 +29,12 @@
     .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
     .tb{display:flex;gap:.25rem;flex-wrap:wrap;padding:.4rem;background:#f3f1ec;border:1.5px solid var(--border);border-bottom:none;border-radius:6px 6px 0 0}
     .tb button{padding:.3rem .65rem;border:none;background:#fff;border-radius:4px;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer}
+    /* 掲載画面そっくりのプレビュー（枠なし・記事幅） */
+    #pv-sheet{background:#fff;max-width:800px;margin:0 auto;padding:1rem 0 2rem}
+    #pv-sheet #pv-title{font-family:var(--serif);font-size:1.7rem;font-weight:900;line-height:1.5;margin:0 0 1.4rem}
+    #pv-sheet #pv-thumb{width:100%;height:auto;border-radius:6px;margin:0 0 1.8rem}
+    #pv-sheet #pv-body{border:none!important;border-radius:0!important;padding:0!important;max-height:none!important;min-height:0!important;font-size:1rem;line-height:1.9;background:#fff}
+    #pv-sheet .pv-note{font-size:.7rem;color:var(--muted);letter-spacing:.08em;margin-bottom:1.2rem}
     .preview,#body-ed{border:1.5px solid var(--border);border-radius:6px;padding:1rem;font-size:.95rem;line-height:1.9;overflow-y:auto;max-height:70vh;min-height:120px;background:#fff}
     .preview img,#body-ed img{max-width:100%;height:auto}
     .preview h2,#body-ed h2{border:none;padding:0;font-family:var(--serif);font-size:1.2rem;margin:1em 0 .4em}
@@ -93,10 +99,13 @@
     <div class="card">
       <div id="st-box"></div>
       <h1 id="pv-head">記事の内容</h1>
-      <img id="pv-thumb" class="thumb hidden" alt="" />
-      <p id="pv-title" style="font-family:var(--serif);font-size:1.15rem;font-weight:900;margin-bottom:.8rem"></p>
-      <div id="article-style"></div>
-      <div class="preview" id="pv-body"></div>
+      <div id="pv-sheet">
+        <div class="pv-note">掲載イメージ</div>
+        <p id="pv-title" style="font-family:var(--serif);font-size:1.7rem;font-weight:900;line-height:1.5"></p>
+        <img id="pv-thumb" class="thumb hidden" alt="" />
+        <div id="article-style"></div>
+        <div class="preview page" id="pv-body"></div>
+      </div>
     </div>
     <div class="card" id="pv-choose">
       <p class="lead">内容をご確認ください。修正が必要な場合は「編集する」を、このままでよければ「このままでよい」を選んでください。</p>
