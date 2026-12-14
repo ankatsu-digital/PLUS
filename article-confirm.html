@@ -241,30 +241,9 @@ async function articleDocFromFS_(slug, title) {
 }
 function openRealPage() {
   if (!PV_REC || !PV_REC.slug) { return; }
-  try { sessionStorage.setItem('ankatsu_unlocked_' + PV_REC.id, '1'); } catch (e) {}
-  show('pv-sheet', false);
-  show('pv-real', true);
-  var holder = document.getElementById('pv-real-holder');
-  holder.innerHTML = '';
-  var f = document.createElement('iframe');
-  f.id = 'pv-frame';
-  f.src = 'https://ankatsu-sumoto.com/#article/' + encodeURIComponent(PV_REC.slug);
-  f.style.cssText = 'width:100%;height:90vh;border:1px solid var(--border);border-radius:8px;background:#fff;display:block';
-  holder.appendChild(f);
-  var n = 0, styled = 0;
-  var t = setInterval(function () {
-    n++;
-    try {
-      var d = f.contentDocument;
-      if (d && d.head && !styled) {
-        var st = d.createElement('style');
-        st.textContent = '#push-banner,.push-banner,#newsletter-banner,.newsletter-banner{display:none!important}';
-        d.head.appendChild(st); styled = 1;
-      }
-    } catch (e) {}
-    if (n > 20) clearInterval(t);
-  }, 700);
-  window.scrollTo({ top: document.getElementById('pv-real').offsetTop - 20, behavior: 'smooth' });
+  var u = 'article-preview.html?slug=' + encodeURIComponent(PV_REC.slug) + '&id=' + encodeURIComponent(PV_REC.id);
+  var w = window.open(u, '_blank');
+  if (w) { try { w.focus(); } catch (e) {} }
 }
 function closeRealPage() {
   var h = document.getElementById('pv-real-holder');
